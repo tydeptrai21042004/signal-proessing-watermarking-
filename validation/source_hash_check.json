@@ -1,0 +1,37 @@
+[
+  {
+    "method": "dc_dm",
+    "doi": "10.1109/18.923725",
+    "sha256_verified": true
+  },
+  {
+    "method": "hess_nha2023",
+    "doi": "10.1007/s10489-023-04903-y",
+    "sha256_verified": true
+  },
+  {
+    "method": "camd_qim2024",
+    "doi": "10.1109/TIFS.2023.3342612",
+    "sha256_verified": true
+  },
+  {
+    "method": "hahn_dm2026",
+    "doi": "10.1038/s41598-026-42088-9",
+    "sha256_verified": true
+  },
+  {
+    "method": "entropy_lqim2018",
+    "doi": "10.3390/e20120945",
+    "sha256_verified": true
+  },
+  {
+    "method": "interblock_dct2023",
+    "doi": "10.3390/electronics12194117",
+    "sha256_verified": true
+  },
+  {
+    "method": "hamidi_dft_dct2018",
+    "doi": "10.1007/s11042-018-5913-9",
+    "sha256_verified": true
+  }
+]

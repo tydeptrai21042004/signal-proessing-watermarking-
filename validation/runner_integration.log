@@ -1,0 +1,27 @@
+[all] 5/80 complete, 0 failed; bundled_house proposal
+[all] 10/80 complete, 0 failed; bundled_house dc_dm
+[all] 15/80 complete, 0 failed; bundled_house hess_nha2023
+[all] 20/80 complete, 0 failed; bundled_house camd_qim2024
+[all] 25/80 complete, 0 failed; bundled_house hahn_dm2026
+[all] 30/80 complete, 0 failed; bundled_house entropy_lqim2018
+[all] 35/80 complete, 0 failed; bundled_house interblock_dct2023
+[all] 40/80 complete, 0 failed; bundled_house hamidi_dft_dct2018
+[all] 45/80 complete, 0 failed; bundled_house proposal
+[all] 50/80 complete, 0 failed; bundled_house dc_dm
+[all] 55/80 complete, 0 failed; bundled_house hess_nha2023
+[all] 60/80 complete, 0 failed; bundled_house camd_qim2024
+[all] 65/80 complete, 0 failed; bundled_house hahn_dm2026
+[all] 70/80 complete, 0 failed; bundled_house entropy_lqim2018
+[all] 75/80 complete, 0 failed; bundled_house interblock_dct2023
+[all] 80/80 complete, 0 failed; bundled_house hamidi_dft_dct2018
+method              status  
+camd_qim2024        complete    10
+dc_dm               complete    10
+entropy_lqim2018    complete    10
+hahn_dm2026         complete    10
+hamidi_dft_dct2018  complete    10
+hess_nha2023        complete    10
+interblock_dct2023  complete    10
+proposal            complete    10
+cases 80 complete 80
+no failures

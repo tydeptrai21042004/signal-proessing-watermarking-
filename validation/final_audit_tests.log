@@ -1,0 +1,7 @@
+test_completed_failures_are_terminal_not_success (test_final_audit.FinalAuditTests.test_completed_failures_are_terminal_not_success) ... ok
+test_missing_results_not_certified (test_final_audit.FinalAuditTests.test_missing_results_not_certified) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.003s
+
+OK

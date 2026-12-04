@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "Cite the associated research manuscript and the source commit used for each experiment."
+title: "Public-Parameter Safe-Set Projection"
+type: software
+repository-code: "https://github.com/tydeptrai21042004/Public-Parameter-Safe-Set-Projection"
+authors:
+  - name: "Public-Parameter Safe-Set Projection contributors"

@@ -1,0 +1,11 @@
+test_difference_regions (test_literature_adapters.LiteratureTests.test_difference_regions) ... ok
+test_image_interface (test_literature_adapters.LiteratureTests.test_image_interface) ... ok
+test_integer_audit (test_literature_adapters.LiteratureTests.test_integer_audit) ... ok
+test_pn_and_adjacency (test_literature_adapters.LiteratureTests.test_pn_and_adjacency) ... ok
+test_quadratic_budget (test_literature_adapters.LiteratureTests.test_quadratic_budget) ... ok
+test_wavelet_inverse (test_literature_adapters.LiteratureTests.test_wavelet_inverse) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.545s
+
+OK

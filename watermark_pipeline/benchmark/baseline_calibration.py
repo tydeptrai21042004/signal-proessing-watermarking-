@@ -1,0 +1,67 @@
+"""Equal development-only calibration opportunity; explicit unmatched points."""
+import numpy as np
+from .attacks import normal60,apply_normal,normalize
+from .workflows import operational24
+from .proposal import balanced
+from .fast_runtime import deadline_reached
+from watermark_pipeline.shared.metrics import psnr,ber
+
+TARGETS=(46,48,50,52)
+MAIN_TARGET=50.2
+TOLERANCE=.25
+
+def grid(mid):
+    if mid=='dc_dm': return [{'delta':d,'alpha':a} for d in (8,14,22,32,48) for a in (.65,.8)]
+    if mid=='hess_nha2023': return [{'quantization_step':d,'alpha':a} for d in (10,15,25,40,65,90) for a in (3.2,) if a<d/2]
+    if mid=='camd_qim2024': return [{'delta':d,'epsilon':d*f} for d in (8,14,20,28,40) for f in (.15,.25)]
+    if mid=='hahn_dm2026': return [{'delta':d} for d in (15,25,35,45,60,80,110,150)]
+    if mid=='entropy_lqim2018': return [{'delta':d,'alpha':a} for d in (.04,.07,.10,.16,.24,.36) for a in (.75,.9)]
+    if mid=='interblock_dct2023': return [{'delta':d,'guard':d*.35} for d in (6,10,16,24,32,40,56,80)]
+    if mid=='hamidi_dft_dct2018': return [{'delta':d} for d in (.25,.5,1,2,4,8,12,20)]
+    raise KeyError(mid)
+
+def tune(hosts,engine,seed=42):
+    from .runner import make_baseline
+    from .fast_runtime import FAST_METHODS
+    if not hosts: raise ValueError('No development validation hosts')
+    ims=[(x,balanced(seed+10000+j)) for j,x in enumerate(hosts)]
+    normals=[c for c in normal60() if c.id in {'N02','N14','N26'}]
+    flows=[c for c in operational24() if c.id in {'R02','R08','R17'}]
+    records=[]; choices={str(d):{} for d in (*TARGETS,MAIN_TARGET)}
+    for mid in FAST_METHODS[1:]:
+        measured=[]
+        for params in grid(mid):
+            if deadline_reached(): raise TimeoutError('Baseline calibration deadline')
+            row={'method':mid,'parameters':params,'dev_hosts':len(ims),'failures':0,'status':'complete'}
+            ys=[]; qualities=[]; clean=[]
+            try:
+                m=make_baseline(mid,params)
+                for x,w in ims:
+                    y,k=m.embed(x,w); pred=m.extract(y,k); qualities.append(psnr(x,y)); clean.append(ber(w,pred)); ys.append((y,k,w))
+                row.update(dev_psnr=float(np.mean(qualities)),dev_clean_ber=float(np.mean(clean)))
+                if not np.isfinite(row['dev_psnr']): raise ValueError('Nonfinite PSNR')
+                measured.append((row,m,ys))
+            except Exception as exc: row.update(status='failed',error=f'{type(exc).__name__}: {exc}',failures=len(ims)-len(ys))
+            records.append(row)
+        if not measured: continue
+        # Screen fidelity first, then evaluate up to two candidates at each target.
+        shortlisted={}
+        for db in (*TARGETS,MAIN_TARGET):
+            ordered=sorted(measured,key=lambda v:(abs(v[0]['dev_psnr']-db),v[0]['dev_clean_ber']))
+            shortlist=[v for v in ordered if abs(v[0]['dev_psnr']-db)<=TOLERANCE][:2] or ordered[:2]
+            for row,m,ys in shortlist:
+                if 'dev_balanced_ber' not in row:
+                    if deadline_reached(): raise TimeoutError('Baseline calibration deadline')
+                    try:
+                        err=[]
+                        for j,(y,k,w) in enumerate(ys):
+                            n=np.mean([ber(w,m.extract(normalize(apply_normal(y,c,seed+j)),k)) for c in normals]); o=np.mean([ber(w,m.extract(normalize(engine.apply(y,c)[0]),k)) for c in flows]); err.append((n,o))
+                        row.update(dev_normal_ber=float(np.mean(np.asarray(err)[:,0])),dev_operational_ber=float(np.mean(np.asarray(err)[:,1])),dev_balanced_ber=float(np.mean(err)))
+                    except Exception as exc: row.update(dev_balanced_ber=1.,attack_error=f'{type(exc).__name__}: {exc}')
+            # At matched quality prefer reliability and robustness. Unmatched
+            # points remain visible, but are not claimed to be matched.
+            row=min(shortlist,key=lambda v:(abs(v[0]['dev_psnr']-db)>TOLERANCE, v[0]['dev_clean_ber']>.001,v[0]['dev_balanced_ber'],abs(v[0]['dev_psnr']-db)))[0]
+            choices[str(db)][mid]={'parameters':row['parameters'],'dev_psnr':row['dev_psnr'],'dev_clean_ber':row['dev_clean_ber'],'dev_balanced_ber':row['dev_balanced_ber'],'supported_on_development':bool(abs(row['dev_psnr']-db)<=TOLERANCE)}
+        print('Calibrated:',mid,choices[str(MAIN_TARGET)].get(mid),flush=True)
+    if len(choices[str(MAIN_TARGET)])!=len(FAST_METHODS)-1: raise RuntimeError('At least one baseline failed every calibration configuration; see baseline calibration diagnostics')
+    return choices,records

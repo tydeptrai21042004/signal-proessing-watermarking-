@@ -1,0 +1,10 @@
+{
+  "mode": "full",
+  "track": "baseline-validation",
+  "methods": ["all"],
+  "workers": "1",
+  "seed": 42,
+  "max_hosts": 1,
+  "data_dir": "local_data",
+  "output": "local_validation"
+}
