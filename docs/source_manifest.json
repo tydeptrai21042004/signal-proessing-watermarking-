@@ -1,0 +1,58 @@
+[
+  {
+    "method": "dc_dm",
+    "doi": "10.1109/18.923725",
+    "uploaded_source": "2001-chen-wornell-it.pdf",
+    "sha256": "3f3b09c173f1d99a24da5c03dd5c7b126b218ed9a4364a989d18a258d0e31e17",
+    "section": "DC-QIM; scalar dither modulation",
+    "paper_reproduction_verified": false
+  },
+  {
+    "method": "hess_nha2023",
+    "doi": "10.1007/s10489-023-04903-y",
+    "uploaded_source": "2023-APIN-An effective embedding algorithm for.pdf",
+    "sha256": "7b76711734786cacf41a625cba3735f1ab71a3a746c20c063e34c83781e6eb51",
+    "section": "Section 3, Eqs. 18\u201321",
+    "paper_reproduction_verified": false
+  },
+  {
+    "method": "camd_qim2024",
+    "doi": "10.1109/TIFS.2023.3342612",
+    "uploaded_source": "2306.15896v2.pdf",
+    "sha256": "5544f806d6656041ec195de6174fd50ac65e17bc4364d81607f1438d4283c9be",
+    "section": "Section III, Eqs. 14\u201316 and 22, A2 lattice",
+    "paper_reproduction_verified": false
+  },
+  {
+    "method": "hahn_dm2026",
+    "doi": "10.1038/s41598-026-42088-9",
+    "uploaded_source": "s41598-026-42088-9.pdf",
+    "sha256": "aa49fe995acbdd42f64e230af833d05c61fa1bd68ad3fc316f1324a7857449b3",
+    "section": "Eqs. 5\u20139, 24\u201325; signed interpretation",
+    "paper_reproduction_verified": false
+  },
+  {
+    "method": "entropy_lqim2018",
+    "doi": "10.3390/e20120945",
+    "uploaded_source": "entropy-20-00945-v2.pdf",
+    "sha256": "ad05795a973844403c8337a12ca48f9a1ffb3c28ffd2b4947271eb5500caa1d4",
+    "section": "Section 2, Eqs. 1\u20135",
+    "paper_reproduction_verified": false
+  },
+  {
+    "method": "interblock_dct2023",
+    "doi": "10.3390/electronics12194117",
+    "uploaded_source": "electronics-12-04117.pdf",
+    "sha256": "787bb401ece7b3f7bcef41480153c62aa97ce2ead63f75cfc595f8b081582a8d",
+    "section": "Section 3, Fig. 4, Eqs. 3\u20134",
+    "paper_reproduction_verified": false
+  },
+  {
+    "method": "hamidi_dft_dct2018",
+    "doi": "10.1007/s11042-018-5913-9",
+    "uploaded_source": "1911.00753v1.pdf",
+    "sha256": "8b89ae66f681ce949bb87257557690bd4d13108254ed7d0e204cc49d2c0e3474",
+    "section": "Algorithms 1\u20132, Eqs. 12\u201314",
+    "paper_reproduction_verified": false
+  }
+]

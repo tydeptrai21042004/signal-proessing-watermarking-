@@ -40,7 +40,7 @@ def orchestrate(args):
     fast=args.mode=='fast'; smoke=args.mode=='smoke'; workers=worker_count(args.workers or 'auto')
     methods=FAST_METHODS if not smoke else ['proposal','dc_dm']
     # Check all retained receiver-access labels before downloading/calibrating.
-    from watermark_pipeline.benchmark.runner import access
+    from watermark_pipeline.benchmark.runner import access, code_hash
     for method in FAST_METHODS: access(method)
     if args.methods not in (['primary'],['all']): raise SystemExit('Fast protocol fixes method selection; use --mode full for custom methods.')
     dev=10 if fast else 2; test=10 if fast else 2; negatives=4900 if fast else 8
@@ -49,7 +49,7 @@ def orchestrate(args):
     download=fast or args.download
     env={**os.environ,'PSSP_FAST':'1','PSSP_NUM_THREADS':'1','PYTHONUNBUFFERED':'1','MPLBACKEND':'Agg'}
     base=[sys.executable,str(script),'--mode','full','--data-dir',str(data),'--output',str(out),'--seed',str(args.seed),'--workers',str(workers),'--dev-per-source',str(dev),'--test-per-source',str(test),'--negative-hosts',str(negatives),'--resume']
-    config={'mode':args.mode,'seed':args.seed,'workers':workers,'dev_per_source':dev,'test_per_source':test,'negative_hosts':negatives,'methods':methods,'normal_conditions':60,'operational_conditions':24,'diagnostic_host_limit':12 if fast else hosts,'ablation_host_limit':8 if fast else hosts,'sensitivity_dev_limit':12 if fast else hosts,'sensitivity_conditions':sorted(SENSITIVITY_IDS),'detection_conditions':sorted(DETECTION_IDS),'matched_targets':[46,48,50,52],'matched_host_limit':12 if fast else hosts,'security_host_limit':8 if fast else hosts,'download':download}
+    config={'code_sha256':code_hash(),'mode':args.mode,'seed':args.seed,'workers':workers,'dev_per_source':dev,'test_per_source':test,'negative_hosts':negatives,'methods':methods,'normal_conditions':60,'operational_conditions':24,'diagnostic_host_limit':12 if fast else hosts,'ablation_host_limit':8 if fast else hosts,'sensitivity_dev_limit':12 if fast else hosts,'sensitivity_conditions':sorted(SENSITIVITY_IDS),'detection_conditions':sorted(DETECTION_IDS),'matched_targets':[46,48,50,52],'matched_host_limit':12 if fast else hosts,'security_host_limit':8 if fast else hosts,'download':download}
     cfg=out/'fast_config.json'
     if cfg.exists():
         old=json.loads(cfg.read_text()); old.pop('workers',None); compare={k:v for k,v in config.items() if k!='workers'}
@@ -64,6 +64,9 @@ def orchestrate(args):
             from collections import Counter
             counts=Counter((r['dataset'],r['split']) for r in mf['hosts']); expected={('bundled','test'):12,('div2k','test'):10,('coco','test'):10,('div2k','development'):10,('coco','development'):10,('coco','negative_calibration'):1100,('coco','negative_test'):3800}
             if mf['mode']!='expanded' or counts!=expected: raise SystemExit('Existing manifest does not match fast protocol; choose fresh --data-dir.')
+    if fast and args.seed==42:
+        stages.append(('embedding-regression',.10,[sys.executable,str(root/'scripts/reproduce_embedding_failures.py'),'--data-dir',str(data),'--output',str(out/'embedding_regression.csv')]))
+        stages.append(('historical-regression',.15,[sys.executable,str(root/'scripts/reproduce_embedding_failures.py'),'--data-dir',str(data),'--output',str(out/'historical_embedding_regression.csv'),'--all-original']))
     if not (out/'public_profile.json').exists(): add('calibrate',3.5,[])
     common=['--methods',*methods]+(['--max-hosts',str(hosts)] if hosts else [])
     short=['--case-limit','2'] if smoke else (['--case-limit','5'] if not fast else [])
