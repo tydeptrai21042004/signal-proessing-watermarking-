@@ -1,0 +1,48 @@
+[
+  {
+    "id": "div2k_0825",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0825.png",
+    "split": "test",
+    "sha256": "0db87d6f7d6cf3a12fc384d8232c337fe0f509f2518845166c1033e22169115d",
+    "pixel_sha256": "1337a535d05f79cfa7401cb38a85b89c57da37ce27702aa3334f74b383b37416",
+    "payloads": [
+      "random1"
+    ]
+  },
+  {
+    "id": "div2k_0882",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0882.png",
+    "split": "test",
+    "sha256": "573345fb42061a43fe8f1c0b3b9faf57cdd77189782a4d89b78c31e421f19115",
+    "pixel_sha256": "045cd6d83f67df02898bd74b7819437cd300f2d2f6cebccdaee57f3b524e0d28",
+    "payloads": [
+      "logo1",
+      "random1"
+    ]
+  },
+  {
+    "id": "div2k_0900",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0900.png",
+    "split": "test",
+    "sha256": "06717f2a8f5d21fcec9a9229a7ecaab44dec0343406a59464382f5c4fdea3023",
+    "pixel_sha256": "bb9915d41d9a3d544b3204e425628e10d2e81283fb834c520afecd7e4d88b9eb",
+    "payloads": [
+      "logo1",
+      "random1"
+    ]
+  },
+  {
+    "id": "coco_000000355257",
+    "dataset": "coco",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/coco/000000355257.jpg",
+    "split": "test",
+    "sha256": "58332692b23cfa5ae5a42abe2b5b3086a46f8e037b501a4fdb5d17e5413206a8",
+    "pixel_sha256": "21a7fe00c35095012cd47998d1bda6ed244d9d2f85a9ba99a79a0757999c4f8c",
+    "payloads": [
+      "random2"
+    ]
+  }
+]

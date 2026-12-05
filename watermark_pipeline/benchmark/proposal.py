@@ -216,10 +216,12 @@ class Proposal:
         # ablation remains deliberately unconstrained and is audited separately.
         fractions=([reserve]+[r for r in (.65,.60,.55,.50,.45,.40,.35,.30,.25,.20,.15,.10,.05) if r<reserve]+[r for r in (.75,.8,.85,.9,.95,1.) if r>reserve]) if adaptive else [None]
         phase=np.divide(val,mag,out=np.ones_like(val),where=mag>0)
+        fixed_rejections=rgb_rejections=clean_rejections=0
         for attempt,fraction in enumerate(fractions):
             budget=hard*fraction if adaptive else None
             try: target=self.targets(z,bits,a,budget)
-            except InfeasibleEmbedding: continue
+            except InfeasibleEmbedding:
+                fixed_rejections+=1;continue
             if not np.array_equal(parity(target,p.delta),bits): raise ArithmeticError('Projected parity mismatch')
             fixed_energy=float(np.dot(2*a*a,(target-z)**2)); energy=fixed_energy
             if adaptive and energy>budget+1e-6: raise ArithmeticError('Continuous allocation exceeds budget')
@@ -227,6 +229,9 @@ class Proposal:
             geometry=p.metadata['projection_geometry']
             if geometry!='fixed':
                 if np.any(raw_bands(s)/p._band_units<=1e-10):
+                    
+                    if adaptive and geometry=='conic' and p.metadata.get('direct_repair',True):
+                        fixed_rejections+=1; break
                     raise InfeasibleEmbedding('Degenerate reference band')
                 realized_target=target.copy(); energy=0.
                 for g,ri in enumerate(_BAND_REFS):
@@ -243,7 +248,7 @@ class Proposal:
             v=irfft2(ds,s=(512,512),norm='ortho',workers=1)
             marked,clipped=integer_realization(host,v)
             if not adaptive or rgb_sse(host,marked)<=hard:
-                observed=self.observe(marked); errors=int(np.count_nonzero(parity(observed,p.delta)!=bits))
+                observed=self.observe_exact(marked); errors=int(np.count_nonzero(parity(observed,p.delta)!=bits))
                 audit={"effective_continuous_budget":budget,"effective_budget_fraction":fraction,"reserve_retries":attempt,"initial_clean_errors":errors,"correction_attempts":0,"accepted_corrections":0,"fixed_reference_sse":fixed_energy,"projection_energy_saved":fixed_energy-energy,"projection_geometry":geometry}
                 # Correct the realized spectral residual, not the decoder. Only
                 # accept candidates that improve clean recovery AND obey the
@@ -261,24 +266,56 @@ class Proposal:
                         field=(marked.sum(axis=2,dtype=np.uint16).astype(float)-host.sum(axis=2,dtype=np.uint16).astype(float))/ROOT3
                         candidate,cc=integer_realization(host,field+step)
                         if rgb_sse(host,candidate)>hard: break
-                        obs=self.observe(candidate); count=int(np.count_nonzero(parity(obs,p.delta)!=bits))
+                        obs=self.observe_exact(candidate); count=int(np.count_nonzero(parity(obs,p.delta)!=bits))
                         if count>=errors: break
                         marked,observed,errors,clipped=candidate,obs,count,cc
                         audit['accepted_corrections']+=1
                         if errors==0: break
                 if adaptive and errors and objective!='prescribed_margin':
-                    continue
+                    clean_rejections+=1;continue
+                if adaptive and errors==0 and not np.array_equal(parity(self.observe(marked),p.delta),bits):
+                    clean_rejections+=1;continue
                 audit['realized_clean_errors']=errors
                 audit['integer_certified']=bool(adaptive and errors==0 and rgb_sse(host,marked)<=hard)
+                audit.update(direct_repair=False,joint_feasibility=False,fixed_rejections=fixed_rejections,rgb_rejections=rgb_rejections,clean_rejections=clean_rejections)
                 self.last_audit=audit
                 return marked,target,clipped,energy
-        raise InfeasibleEmbedding('No tested continuous reserve meets hard RGB budget')
+            rgb_rejections+=1
+        if adaptive and p.metadata['projection_geometry']=='conic' and p.metadata.get('direct_repair',True) and objective!='prescribed_margin':
+            from .direct_repair import repair
+            result=None
+            if np.all(raw_bands(s)/p._band_units>1e-10):
+                result=repair(self,host,s,bits,hard)
+            if result is None and p.metadata.get('joint_feasibility',True):
+                from .joint_feasibility import repair as joint_repair
+                result=joint_repair(self,host,s,bits,hard)
+            if result is not None:
+                marked,target,clipped,energy,self.last_audit=result
+                if not np.array_equal(parity(self.observe_exact(marked),p.delta),bits):raise ArithmeticError('Final repair certification failed')
+                if not np.array_equal(parity(self.observe(marked),p.delta),bits):raise InfeasibleEmbedding('Public decoder disagrees with double-precision repair certificate')
+                if rgb_sse(host,marked)>hard:raise ArithmeticError('Final repair exceeded budget')
+                self.last_audit.setdefault('joint_feasibility',False)
+                self.last_audit.update(reserve_retries=len(fractions),fixed_rejections=fixed_rejections,rgb_rejections=rgb_rejections,clean_rejections=clean_rejections)
+                return marked,target,clipped,energy
+        raise InfeasibleEmbedding(f'No certified embedding: fixed_rejections={fixed_rejections}; rgb_rejections={rgb_rejections}; clean_rejections={clean_rejections}; geometry={p.metadata["projection_geometry"]}')
     def embed_details(self,host,watermark):
         marked,target,clipped,_=self._embed(host,watermark)
         return marked,target,self.observe(marked)-target,clipped
     def embed(self,host,watermark): return self._embed(host,watermark)[0],None
-    def observe(self,marked):
+    def observe_exact(self,marked):
         s=spectrum(marked); return np.abs(s[self.profile._index_tuple])/scales(s,self.profile)
+    def observe(self,marked):
+        # Common factor cancels for nondegenerate public scales. Near parity
+        # boundaries, use the original double-precision path.
+        p=self.profile; x=np.asarray(marked)
+        if x.shape!=(512,512,3) or x.dtype!=np.uint8:x=normalize(x)
+        f=rfft2((x[...,0].astype(np.uint16)+x[...,1]+x[...,2]).astype(np.float32),norm='ortho',workers=1)
+        if p.metadata.get('chart','global')=='bandwise':
+            if np.any(raw_bands(f)/p._band_units<=2e-10):return self.observe_exact(x)
+        elif not np.any(abs(f[_REFERENCE])>0):return self.observe_exact(x)
+        z=abs(f[p._index_tuple])/scales(f,p);q=z/p.delta
+        if np.any(abs(q-np.floor(q)-.5)<(2e-6+2e-7*abs(q))):return self.observe_exact(x)
+        return z
     def decode_coordinates(self,z): return (parity(z,self.profile.delta).reshape(64,64)*255).astype(np.uint8)
     def extract(self,marked,key=None,*,host_rgb=None): return self.decode_coordinates(self.observe(marked))
     def diagnostic_coordinates(self,z,target,syn):
@@ -319,7 +356,7 @@ def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=N
     units=fit_units(fit); normal,workflows=_calibration_conditions(workflow_ids)
     summaries=[]
     def make(d,db,chart='bandwise',objective='geometric_mean'):
-        return Profile(_CARRIERS,d,d/4,d/4,dict(chart=chart,band_units=units,objective=objective,budget_fraction=.7,target_psnr=db,coordinate_chart='bandwise_safe_set',projection_geometry='conic' if chart=='bandwise' else 'fixed',integer_correction=False))
+        return Profile(_CARRIERS,d,d/4,d/4,dict(chart=chart,band_units=units,objective=objective,budget_fraction=.7,target_psnr=db,coordinate_chart='bandwise_safe_set',projection_geometry='conic' if chart=='bandwise' else 'fixed',integer_correction=True,direct_repair=True,joint_feasibility=True))
     def evaluate(p):
         m=Proposal(p); records=[]; failures=0; budget=energy_budget(p.metadata['target_psnr'])
         for j,x in enumerate(val):
@@ -357,6 +394,8 @@ def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=N
     for geometry in ('fixed','radial'):
         p=make(d,50.2); p.metadata['projection_geometry']=geometry
         p.metadata['validation']=evaluate(p); variants[geometry+'_reference']=p.as_dict()
+    q=make(d,50.2); q.metadata['direct_repair']=False; q.metadata['integer_correction']=False; q.metadata['validation']=evaluate(q); variants['integer_repair_disabled']=q.as_dict()
+    q=make(d,50.2); q.metadata['joint_feasibility']=False; q.metadata['validation']=evaluate(q); variants['free_frequency_disabled']=q.as_dict()
     # Direct controls: same transform and public carrier bank, same hard budget.
     control_search=[]
     for name,fraction in [('point_coset',.5),('guarded_qim',.25)]:
@@ -375,5 +414,5 @@ def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=N
         v=r['validation']; return (v['embedding_failures'],1-v['distortion_feasible_fraction'],1-v['continuous_feasible_fraction'],1-v['exact_clean_fraction'],v['clean_ber'] if v['clean_ber'] is not None else 1.,v['normal_ber'] if v['normal_ber'] is not None else 1.,-v['psnr'] if v['psnr'] is not None else float('inf'))
     best_normal=min(candidate_rows,key=normal_score); q=make(best_normal['period'],50.2); q.metadata['validation']=best_normal['validation']; q.metadata['selection_objective']='single_attacks_only'
     variants['single_attack_calibration']=q.as_dict()
-    main.metadata.update(**matched,ablation_profiles=variants,control_calibration_candidates=control_search,calibration_candidates=summaries,calibration_conditions=[c.id for c in normal+workflows],dev_fit_indices=order[nv:].tolist(),dev_validation_indices=order[:nv].tolist(),development_hosts=len(hosts),fit_hosts=len(fit),validation_hosts=len(val),parameter_grid=list(delta_values),energy_scope='fixed-reference margin allocation followed by conditional minimum-energy cone projection; actual RGB feasibility audited separately')
+    main.metadata.update(**matched,ablation_profiles=variants,control_calibration_candidates=control_search,calibration_candidates=summaries,calibration_conditions=[c.id for c in normal+workflows],dev_fit_indices=order[nv:].tolist(),dev_validation_indices=order[:nv].tolist(),development_hosts=len(hosts),fit_hosts=len(fit),validation_hosts=len(val),parameter_grid=list(delta_values),energy_scope='Fast conditional conic projection plus direct-cone and free-frequency integer-budget repair; certified RGB feasibility; no global integer optimality claim')
     return main

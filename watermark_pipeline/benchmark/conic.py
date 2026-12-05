@@ -16,7 +16,7 @@ def _shift(sr, pre, total):
     return -sr[-1]
 
 @njit(cache=True)
-def cone(m,r,lo,hi,unit):
+def cone_bisection(m,r,lo,hi,unit):
     """Positive reference chart; solve monotone scalar derivative by bisection."""
     n=len(r); c=n*unit; a0=np.sum(r)/c
     sr=np.sort(r); pre=np.zeros(n+1)
@@ -35,6 +35,28 @@ def cone(m,r,lo,hi,unit):
     a=(low+high)*.5; tau=_shift(sr,pre,c*a)
     return np.minimum(np.maximum(m,a*lo),a*hi),np.maximum(r+tau,0),a
 
+
+@njit(cache=True)
+def cone(m,r,lo,hi,unit):
+ n=len(r); C=n*unit; a0=np.sum(r)/C; sr=np.sort(r); pre=np.zeros(n+1)
+ for i in range(n):pre[i+1]=pre[i]+sr[i]
+ e0=np.sum((np.minimum(np.maximum(m,a0*lo),a0*hi)-m)**2); gap=np.sqrt(e0*n)/C
+ low=max(1e-10,a0-gap); high=max(low,a0+gap+1e-12); a=min(high,max(low,a0))
+ for _ in range(40):
+  tau=_shift(sr,pre,C*a); k=0
+  for j in range(n):
+   if sr[j]+tau>0:k+=1
+  d=C*tau; slope=C*C/max(1,k)
+  for j in range(len(m)):
+   if m[j]<a*lo[j]:d+=lo[j]*(a*lo[j]-m[j]);slope+=lo[j]*lo[j]
+   elif m[j]>a*hi[j]:d+=hi[j]*(a*hi[j]-m[j]);slope+=hi[j]*hi[j]
+  if abs(d/slope)<=1e-13*max(1.,abs(a)):break
+  if d>0:high=a
+  else:low=a
+  nxt=a-d/slope
+  a=nxt if low<nxt<high else .5*(low+high)
+ tau=_shift(sr,pre,C*a)
+ return np.minimum(np.maximum(m,a*lo),a*hi),np.maximum(r+tau,0),a
 
 def band_projection(m,r,target,delta,a,unit,mode):
     """Fixed, radial, or conic projection; return physical and normalized targets."""

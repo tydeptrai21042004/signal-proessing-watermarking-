@@ -48,7 +48,7 @@ def tune(hosts,engine,seed=42):
         shortlisted={}
         for db in (*TARGETS,MAIN_TARGET):
             ordered=sorted(measured,key=lambda v:(abs(v[0]['dev_psnr']-db),v[0]['dev_clean_ber']))
-            shortlist=[v for v in ordered if abs(v[0]['dev_psnr']-db)<=TOLERANCE][:2] or ordered[:2]
+            shortlist=[v for v in ordered if abs(v[0]['dev_psnr']-db)<=TOLERANCE] or ordered[:2]
             for row,m,ys in shortlist:
                 if 'dev_balanced_ber' not in row:
                     if deadline_reached(): raise TimeoutError('Baseline calibration deadline')
@@ -61,7 +61,7 @@ def tune(hosts,engine,seed=42):
             # At matched quality prefer reliability and robustness. Unmatched
             # points remain visible, but are not claimed to be matched.
             row=min(shortlist,key=lambda v:(abs(v[0]['dev_psnr']-db)>TOLERANCE, v[0]['dev_clean_ber']>.001,v[0]['dev_balanced_ber'],abs(v[0]['dev_psnr']-db)))[0]
-            choices[str(db)][mid]={'parameters':row['parameters'],'dev_psnr':row['dev_psnr'],'dev_clean_ber':row['dev_clean_ber'],'dev_balanced_ber':row['dev_balanced_ber'],'supported_on_development':bool(abs(row['dev_psnr']-db)<=TOLERANCE)}
+            choices[str(db)][mid]={'parameters':row['parameters'],'dev_psnr':row['dev_psnr'],'dev_clean_ber':row['dev_clean_ber'],'dev_balanced_ber':row['dev_balanced_ber'],'supported_on_development':bool(abs(row['dev_psnr']-db)<=TOLERANCE and row['dev_clean_ber']<=.001 and 'attack_error' not in row),'quality_supported':bool(abs(row['dev_psnr']-db)<=TOLERANCE),'clean_recovery_supported':bool(row['dev_clean_ber']<=.001)}
         print('Calibrated:',mid,choices[str(MAIN_TARGET)].get(mid),flush=True)
     if len(choices[str(MAIN_TARGET)])!=len(FAST_METHODS)-1: raise RuntimeError('At least one baseline failed every calibration configuration; see baseline calibration diagnostics')
     return choices,records

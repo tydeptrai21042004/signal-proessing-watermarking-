@@ -1,0 +1,3219 @@
+[
+  {
+    "method": "unmarked_operation_check",
+    "case": "R01",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 512
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          512,
+          512
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 150
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          512,
+          512
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "97055c46966de50138369cb805d6a0905c31e5ecd53628d0070952170cd84af2",
+        "quality": 95,
+        "subsampling": "4:2:0",
+        "byte_budget": 153600,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 119508,
+        "encoded_sha256": "08324ed5d6904cef01aa4eac092215e75085e7e24dbccf9ca128a06df578ddc8"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R02",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "455a1ed8e15823e53730b0c4448cbfe7f1cfd35fe336a9d28562255e8ca9bb3e"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 80
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "455a1ed8e15823e53730b0c4448cbfe7f1cfd35fe336a9d28562255e8ca9bb3e",
+        "output_pixel_sha256": "74fa3ca1539e577fd09b569db8e51770b6e728490b818dd8a7a7e517276deeed",
+        "quality": 93,
+        "subsampling": "4:2:0",
+        "byte_budget": 81920,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 79461,
+        "encoded_sha256": "6cfd8688d00b90d5b065362fdaa80de4921d05370777a674aaea2d94786faf66"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R03",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 360
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          360,
+          360
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "b2e2e4a95583978fa914168e011c7d0dbb79d72f85ffdc3ab4521ae8755a16a6"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 40
+        },
+        "input_resolution": [
+          360,
+          360
+        ],
+        "output_resolution": [
+          360,
+          360
+        ],
+        "input_pixel_sha256": "b2e2e4a95583978fa914168e011c7d0dbb79d72f85ffdc3ab4521ae8755a16a6",
+        "output_pixel_sha256": "9be0f54d56bb31a2dbeb2d4db68bb009ec2b4b670821d9b1f3ffa5e03cdba763",
+        "quality": 90,
+        "subsampling": "4:2:0",
+        "byte_budget": 40960,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 38780,
+        "encoded_sha256": "37422da137d5d622a61c6100db29c7d27164d466bce6ea96115cedcd10b8d564"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R04",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "crop_ratio",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "ratio": 1
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          512,
+          512
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85"
+      },
+      {
+        "stage": 2,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "455a1ed8e15823e53730b0c4448cbfe7f1cfd35fe336a9d28562255e8ca9bb3e"
+      },
+      {
+        "stage": 3,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 90
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "455a1ed8e15823e53730b0c4448cbfe7f1cfd35fe336a9d28562255e8ca9bb3e",
+        "output_pixel_sha256": "43bb2d2b66e45792c8f9b982f272776bebcb9e87cb7d278b4585fe75bffd9fe7",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 64503,
+        "encoded_sha256": "fc04c162d2b33be8e18b6eb4b20881ee5b6e670b7ce4e8b91bb0cf20f8352389"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R05",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "crop_ratio",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "ratio": 0.8
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          410,
+          512
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "e6f484e94cbb55f1d997b5cfb3b923472b120de7c841c2f4e26a38e0b5bc2aeb"
+      },
+      {
+        "stage": 2,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 400
+        },
+        "input_resolution": [
+          410,
+          512
+        ],
+        "output_resolution": [
+          320,
+          400
+        ],
+        "input_pixel_sha256": "e6f484e94cbb55f1d997b5cfb3b923472b120de7c841c2f4e26a38e0b5bc2aeb",
+        "output_pixel_sha256": "c84739c42204285c9e32902c62c24bca16a53d276911d34f11da8c190f0c916c"
+      },
+      {
+        "stage": 3,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 80
+        },
+        "input_resolution": [
+          320,
+          400
+        ],
+        "output_resolution": [
+          320,
+          400
+        ],
+        "input_pixel_sha256": "c84739c42204285c9e32902c62c24bca16a53d276911d34f11da8c190f0c916c",
+        "output_pixel_sha256": "a93d8c4f659902cd29c682eed4ea824997bb98522eb6cd94af5b543cd84b3db7",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 24165,
+        "encoded_sha256": "8364d83f8d09cbd57fc7661a96178f07f95bc7716a63099df2833e77269d323a"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R06",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "crop_ratio",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "ratio": 1.7777777777777777
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          512,
+          288
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "d7f69d1e66767d0c369f7fede907d159d2dba8541287b67dc61d8d14bbc5256b"
+      },
+      {
+        "stage": 2,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 400
+        },
+        "input_resolution": [
+          512,
+          288
+        ],
+        "output_resolution": [
+          400,
+          225
+        ],
+        "input_pixel_sha256": "d7f69d1e66767d0c369f7fede907d159d2dba8541287b67dc61d8d14bbc5256b",
+        "output_pixel_sha256": "0a4899b45c94245f0f62d562c4ff4faf8b4421ae3d4950334bd82822aa9946d8"
+      },
+      {
+        "stage": 3,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 75
+        },
+        "input_resolution": [
+          400,
+          225
+        ],
+        "output_resolution": [
+          400,
+          225
+        ],
+        "input_pixel_sha256": "0a4899b45c94245f0f62d562c4ff4faf8b4421ae3d4950334bd82822aa9946d8",
+        "output_pixel_sha256": "cb34447c6633eb390f7d3dbc6d927f43e3111e1bc5128038a775791006681afe",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 15473,
+        "encoded_sha256": "731f14a28641337e4eab42aefb96b4bc483ea7af5820f866effbd671aceb4b54"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R07",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "455a1ed8e15823e53730b0c4448cbfe7f1cfd35fe336a9d28562255e8ca9bb3e"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 85
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "455a1ed8e15823e53730b0c4448cbfe7f1cfd35fe336a9d28562255e8ca9bb3e",
+        "output_pixel_sha256": "b75ca7633cd6b90da90a67b4ff9a123ab8c8f11e50249221d71dad17cfa155bb",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 41532,
+        "encoded_sha256": "eb11a1794ac29a1bc8188eb0441f92287006a91dab45908d6c90dea77fd07340"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R08",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 320
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "d3a617cfd1fccd65a20a9685d5e67439977714d63f70324cb16cc1235ae2db11"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 75
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "d3a617cfd1fccd65a20a9685d5e67439977714d63f70324cb16cc1235ae2db11",
+        "output_pixel_sha256": "e64303f97c65b4d0b1938c5009ea8bdad5cd38da55c0ad7019a5582a891f5e82",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 12214,
+        "encoded_sha256": "4242911232b559f71217c26ce0d0ac41652e0882c91cc9857cd24a5ff90d2137"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R09",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 240
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          240,
+          240
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "7dca9bd565e201450fb9ba8ecd9835e62856ce6d21dc9e7c180a98a549577f97"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 60
+        },
+        "input_resolution": [
+          240,
+          240
+        ],
+        "output_resolution": [
+          240,
+          240
+        ],
+        "input_pixel_sha256": "7dca9bd565e201450fb9ba8ecd9835e62856ce6d21dc9e7c180a98a549577f97",
+        "output_pixel_sha256": "e7e3ffa36bf2ffe076a6c5286edd2f9b7fb6f48f8492ce390e21ff9fb652c8ae",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 7214,
+        "encoded_sha256": "eb2ff4003d9518df1cbf31f56d0259c3f605a1a6e9eff499beeb32dc84a5511b"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R10",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "browser",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "width": 320,
+          "dpr": 1
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "8405a7d9e1f37051486722bde0382706eb5b438b7a2c4aad5defd1ec91b90c0e",
+        "chromium_version": "144.0.7559.96",
+        "backend": "Chromium/Playwright",
+        "encoded_bytes": 203268,
+        "encoded_sha256": "6d3b4bf94f40c3d1754a7431419b3c351fa2582bd300a8a6f51660eaa86b701c"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 82
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "8405a7d9e1f37051486722bde0382706eb5b438b7a2c4aad5defd1ec91b90c0e",
+        "output_pixel_sha256": "ee2dbc139908202cbd3baaec3d530d4d1c117770c0e3199b159a0c8077ee6e4e",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 22513,
+        "encoded_sha256": "22d3b1658f80c465efd01291b84d98ef8d837996a5e75dacb2b1440d725d1ad3"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R11",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "browser",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "width": 320,
+          "dpr": 1.5
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "e505eefa10be3755d1d843e03e0bd5b29086a2956e0eca287ca0a7113e870b70",
+        "chromium_version": "144.0.7559.96",
+        "backend": "Chromium/Playwright",
+        "encoded_bytes": 428547,
+        "encoded_sha256": "6b3f48b0d42104a5021f00d391f70a96f7b917e061990bfce30d233e39c71cf2"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 82
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "e505eefa10be3755d1d843e03e0bd5b29086a2956e0eca287ca0a7113e870b70",
+        "output_pixel_sha256": "a472e82b0ec997c10d9c7f589a9a3d0710d7dcee05405abc6035f7f7c6502749",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 41647,
+        "encoded_sha256": "7edc74cd9c81bc7869f0c26c0bd789600f97d6b77d97cf55d5c0df47e9cc5331"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R12",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "browser",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "width": 320,
+          "dpr": 2
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          640,
+          640
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "372016085d1b2e82e1f5857124d12834d87224e684d6560a843c6377e7d84cb2",
+        "chromium_version": "144.0.7559.96",
+        "backend": "Chromium/Playwright",
+        "encoded_bytes": 706141,
+        "encoded_sha256": "0388142a0dfbc407fdb732663d8c1f60099b8742e813eace93130b241d4647c9"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 82
+        },
+        "input_resolution": [
+          640,
+          640
+        ],
+        "output_resolution": [
+          640,
+          640
+        ],
+        "input_pixel_sha256": "372016085d1b2e82e1f5857124d12834d87224e684d6560a843c6377e7d84cb2",
+        "output_pixel_sha256": "5fd290ee793c7d26a6d255e7f1364cc933229683dcb03678520b03fe07724424",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 64848,
+        "encoded_sha256": "385ab3c682937f192454455f9ef2da25d27224703b55b21a82bb863f58ff4814"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R13",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "pdf",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "dpi": 300,
+          "width_pt": 144
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "c6d8cd577991a4e867d2115515f1e2d9428084beaeb93ab47abd593ff23f9c1b",
+        "pdf_bytes": 789938,
+        "backend": "PyMuPDF",
+        "pdf_renderer_version": "1.26.7",
+        "encoded_bytes": 789938,
+        "encoded_sha256": "6f574d47a60e96d9ca6ec6e9353cfe17b374d52986876fb0668226c726389809"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 85
+        },
+        "input_resolution": [
+          600,
+          600
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "c6d8cd577991a4e867d2115515f1e2d9428084beaeb93ab47abd593ff23f9c1b",
+        "output_pixel_sha256": "e330f4d1b429016bb9bad2f52910e3dd23d42a37685cc336b8a3e280ea5941bc",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 65731,
+        "encoded_sha256": "a1d435d9480f6ad5b4a55ab2397cce98d431a3b8751a1af3e66e68de0517f959"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R14",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "pdf",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "dpi": 150,
+          "width_pt": 144
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          300,
+          300
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "91d0e507864270c7f1e47b68917ce3c5c1b7e5e9aa283d7578a02ad9eb3632ce",
+        "pdf_bytes": 789938,
+        "backend": "PyMuPDF",
+        "pdf_renderer_version": "1.26.7",
+        "encoded_bytes": 789938,
+        "encoded_sha256": "55b1e969e6e138865a02eb1168c2d81df7351e6676156ad9e5b1a95298d914e4"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 85
+        },
+        "input_resolution": [
+          300,
+          300
+        ],
+        "output_resolution": [
+          300,
+          300
+        ],
+        "input_pixel_sha256": "91d0e507864270c7f1e47b68917ce3c5c1b7e5e9aa283d7578a02ad9eb3632ce",
+        "output_pixel_sha256": "4d9803c6d2bb7289ec3f6e159dd85ac58e395574dd5916e2881ec73d5042eee4",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 21597,
+        "encoded_sha256": "dc5503e5e590eeb59c0850c51e9e00424f8e2832788d04cf30a278d2f0c3b67f"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R15",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "pdf",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "dpi": 96,
+          "width_pt": 144
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          192,
+          192
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "a509e66cc8a136058d37796ea70364cd10bffc5700a11cef6ffbd9052b2cb9bc",
+        "pdf_bytes": 789938,
+        "backend": "PyMuPDF",
+        "pdf_renderer_version": "1.26.7",
+        "encoded_bytes": 789938,
+        "encoded_sha256": "29b1370e326157b07c02d5117a5c18e74e3486d811461e3f3e934b4a62eabde0"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 85
+        },
+        "input_resolution": [
+          192,
+          192
+        ],
+        "output_resolution": [
+          192,
+          192
+        ],
+        "input_pixel_sha256": "a509e66cc8a136058d37796ea70364cd10bffc5700a11cef6ffbd9052b2cb9bc",
+        "output_pixel_sha256": "f141faa350f38ecec52e0b2fd2136a4bb83f43a0335899f276da2fbf324adb31",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 10457,
+        "encoded_sha256": "6551a969c2dca8c4e84ec3cecf935485cf43aa88e39706cecbeaa0ec9cb891d9"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R16",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "crop_area",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "keep": 0.95
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          499,
+          499
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "078196788afdf72119bb87a6135289d095886471f9d2b25945b0e125246deed5"
+      },
+      {
+        "stage": 2,
+        "operation": "enhance",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "brightness": 1.03,
+          "contrast": 1.03
+        },
+        "input_resolution": [
+          499,
+          499
+        ],
+        "output_resolution": [
+          499,
+          499
+        ],
+        "input_pixel_sha256": "078196788afdf72119bb87a6135289d095886471f9d2b25945b0e125246deed5",
+        "output_pixel_sha256": "60a027f627ca780b586e26ca484e4acb569d9e10ab465e2bbc8430aa59cc9953"
+      },
+      {
+        "stage": 3,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 95
+        },
+        "input_resolution": [
+          499,
+          499
+        ],
+        "output_resolution": [
+          499,
+          499
+        ],
+        "input_pixel_sha256": "60a027f627ca780b586e26ca484e4acb569d9e10ab465e2bbc8430aa59cc9953",
+        "output_pixel_sha256": "81c12aeba3d8f6d854d1f543f7b4c8b270e62cf71ff64f52488c8792341820dd",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 117804,
+        "encoded_sha256": "81c7580eed52cda5e5d6576477175f74def0c1bc8502e617a6b2afacde7be4f2"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R17",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "crop_area",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "keep": 0.9
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          486,
+          486
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "fe0929fd1ffa7d0629adbcdcaf55a92ce2fa4f89fa254572efdfcc7c79b7d2b0"
+      },
+      {
+        "stage": 2,
+        "operation": "enhance",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "brightness": 1.08,
+          "contrast": 1.1
+        },
+        "input_resolution": [
+          486,
+          486
+        ],
+        "output_resolution": [
+          486,
+          486
+        ],
+        "input_pixel_sha256": "fe0929fd1ffa7d0629adbcdcaf55a92ce2fa4f89fa254572efdfcc7c79b7d2b0",
+        "output_pixel_sha256": "412d8344d5fccc25052cf6e99140bd323983b0677b0330c3f00a73ce51e7983f"
+      },
+      {
+        "stage": 3,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 82
+        },
+        "input_resolution": [
+          486,
+          486
+        ],
+        "output_resolution": [
+          486,
+          486
+        ],
+        "input_pixel_sha256": "412d8344d5fccc25052cf6e99140bd323983b0677b0330c3f00a73ce51e7983f",
+        "output_pixel_sha256": "2a0975414faf3b39d7648382539b270d4274625ab0f3358b969897134353782c",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 50509,
+        "encoded_sha256": "d269b0a7e2a26905597711f0663b07ba1382f218ebf418e3862ef8b7d5bae67e"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R18",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "crop_area",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "keep": 0.75
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          443,
+          443
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "eecc3803d7dbaf91c8799d25b9d331d62a7bc62de94aa727102cf5e01e8a1079"
+      },
+      {
+        "stage": 2,
+        "operation": "enhance",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "brightness": 1.15,
+          "contrast": 1.2
+        },
+        "input_resolution": [
+          443,
+          443
+        ],
+        "output_resolution": [
+          443,
+          443
+        ],
+        "input_pixel_sha256": "eecc3803d7dbaf91c8799d25b9d331d62a7bc62de94aa727102cf5e01e8a1079",
+        "output_pixel_sha256": "881e15ec073c6557348cff9dd45cbfafc46de4d78c898785e7e6cb34395464d3"
+      },
+      {
+        "stage": 3,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 65
+        },
+        "input_resolution": [
+          443,
+          443
+        ],
+        "output_resolution": [
+          443,
+          443
+        ],
+        "input_pixel_sha256": "881e15ec073c6557348cff9dd45cbfafc46de4d78c898785e7e6cb34395464d3",
+        "output_pixel_sha256": "0c23390442bd6c1580160ae421352122ad2d077f2a7a8d2ff1bf180810be69ea",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 28813,
+        "encoded_sha256": "ad8f5adcaba4bd349cf21e09915162534a54a0387df0af3949ac58ee5bee4b37"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R19",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "455a1ed8e15823e53730b0c4448cbfe7f1cfd35fe336a9d28562255e8ca9bb3e"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 100
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "455a1ed8e15823e53730b0c4448cbfe7f1cfd35fe336a9d28562255e8ca9bb3e",
+        "output_pixel_sha256": "9c7f0659b362e2b2e310b6b86d2d3c0f8a605c87d9ce1464f9b3c27bafd4f127",
+        "quality": 95,
+        "subsampling": "4:2:0",
+        "byte_budget": 102400,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 98643,
+        "encoded_sha256": "3a0bdbd56ba71e02d39ebb33d4806e9e7096a5e4085cb6905936dbb115972dbe"
+      },
+      {
+        "stage": 3,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 448
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          448,
+          448
+        ],
+        "input_pixel_sha256": "9c7f0659b362e2b2e310b6b86d2d3c0f8a605c87d9ce1464f9b3c27bafd4f127",
+        "output_pixel_sha256": "9ffbad16a0a50236582f7d2a98cb1b833885c1b408e37cc4474ab5caf779970a"
+      },
+      {
+        "stage": 4,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 90
+        },
+        "input_resolution": [
+          448,
+          448
+        ],
+        "output_resolution": [
+          448,
+          448
+        ],
+        "input_pixel_sha256": "9ffbad16a0a50236582f7d2a98cb1b833885c1b408e37cc4474ab5caf779970a",
+        "output_pixel_sha256": "f702a2b37e10bfc444ce4b388635e1341324aa77a0ffb1b22cf3659f29d36023",
+        "quality": 95,
+        "subsampling": "4:2:0",
+        "byte_budget": 92160,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 83283,
+        "encoded_sha256": "8bf30a09780e857b81cf27e124391c637384cd8e6e090c5266093ba131810551"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R20",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "455a1ed8e15823e53730b0c4448cbfe7f1cfd35fe336a9d28562255e8ca9bb3e"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 100
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "455a1ed8e15823e53730b0c4448cbfe7f1cfd35fe336a9d28562255e8ca9bb3e",
+        "output_pixel_sha256": "9c7f0659b362e2b2e310b6b86d2d3c0f8a605c87d9ce1464f9b3c27bafd4f127",
+        "quality": 95,
+        "subsampling": "4:2:0",
+        "byte_budget": 102400,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 98643,
+        "encoded_sha256": "3a0bdbd56ba71e02d39ebb33d4806e9e7096a5e4085cb6905936dbb115972dbe"
+      },
+      {
+        "stage": 3,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 448
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          448,
+          448
+        ],
+        "input_pixel_sha256": "9c7f0659b362e2b2e310b6b86d2d3c0f8a605c87d9ce1464f9b3c27bafd4f127",
+        "output_pixel_sha256": "9ffbad16a0a50236582f7d2a98cb1b833885c1b408e37cc4474ab5caf779970a"
+      },
+      {
+        "stage": 4,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 90
+        },
+        "input_resolution": [
+          448,
+          448
+        ],
+        "output_resolution": [
+          448,
+          448
+        ],
+        "input_pixel_sha256": "9ffbad16a0a50236582f7d2a98cb1b833885c1b408e37cc4474ab5caf779970a",
+        "output_pixel_sha256": "f702a2b37e10bfc444ce4b388635e1341324aa77a0ffb1b22cf3659f29d36023",
+        "quality": 95,
+        "subsampling": "4:2:0",
+        "byte_budget": 92160,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 83283,
+        "encoded_sha256": "8bf30a09780e857b81cf27e124391c637384cd8e6e090c5266093ba131810551"
+      },
+      {
+        "stage": 5,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 416
+        },
+        "input_resolution": [
+          448,
+          448
+        ],
+        "output_resolution": [
+          416,
+          416
+        ],
+        "input_pixel_sha256": "f702a2b37e10bfc444ce4b388635e1341324aa77a0ffb1b22cf3659f29d36023",
+        "output_pixel_sha256": "d62cb94dcf98cf9c0f36fa7c4df9bce1c10d0d3774cb7ccbf9b56c95393e4d9e"
+      },
+      {
+        "stage": 6,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 80
+        },
+        "input_resolution": [
+          416,
+          416
+        ],
+        "output_resolution": [
+          416,
+          416
+        ],
+        "input_pixel_sha256": "d62cb94dcf98cf9c0f36fa7c4df9bce1c10d0d3774cb7ccbf9b56c95393e4d9e",
+        "output_pixel_sha256": "f18b4786f7221146805a323b5b392aa2452d5b2284c17e86a9d65fb97281cca4",
+        "quality": 95,
+        "subsampling": "4:2:0",
+        "byte_budget": 81920,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 71988,
+        "encoded_sha256": "5362020bd9bbdc2e6080b49b2398a0ea85d929535c8629583fe33496465f58b2"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R21",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "455a1ed8e15823e53730b0c4448cbfe7f1cfd35fe336a9d28562255e8ca9bb3e"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 100
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "455a1ed8e15823e53730b0c4448cbfe7f1cfd35fe336a9d28562255e8ca9bb3e",
+        "output_pixel_sha256": "9c7f0659b362e2b2e310b6b86d2d3c0f8a605c87d9ce1464f9b3c27bafd4f127",
+        "quality": 95,
+        "subsampling": "4:2:0",
+        "byte_budget": 102400,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 98643,
+        "encoded_sha256": "3a0bdbd56ba71e02d39ebb33d4806e9e7096a5e4085cb6905936dbb115972dbe"
+      },
+      {
+        "stage": 3,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 448
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          448,
+          448
+        ],
+        "input_pixel_sha256": "9c7f0659b362e2b2e310b6b86d2d3c0f8a605c87d9ce1464f9b3c27bafd4f127",
+        "output_pixel_sha256": "9ffbad16a0a50236582f7d2a98cb1b833885c1b408e37cc4474ab5caf779970a"
+      },
+      {
+        "stage": 4,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 90
+        },
+        "input_resolution": [
+          448,
+          448
+        ],
+        "output_resolution": [
+          448,
+          448
+        ],
+        "input_pixel_sha256": "9ffbad16a0a50236582f7d2a98cb1b833885c1b408e37cc4474ab5caf779970a",
+        "output_pixel_sha256": "f702a2b37e10bfc444ce4b388635e1341324aa77a0ffb1b22cf3659f29d36023",
+        "quality": 95,
+        "subsampling": "4:2:0",
+        "byte_budget": 92160,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 83283,
+        "encoded_sha256": "8bf30a09780e857b81cf27e124391c637384cd8e6e090c5266093ba131810551"
+      },
+      {
+        "stage": 5,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 416
+        },
+        "input_resolution": [
+          448,
+          448
+        ],
+        "output_resolution": [
+          416,
+          416
+        ],
+        "input_pixel_sha256": "f702a2b37e10bfc444ce4b388635e1341324aa77a0ffb1b22cf3659f29d36023",
+        "output_pixel_sha256": "d62cb94dcf98cf9c0f36fa7c4df9bce1c10d0d3774cb7ccbf9b56c95393e4d9e"
+      },
+      {
+        "stage": 6,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 80
+        },
+        "input_resolution": [
+          416,
+          416
+        ],
+        "output_resolution": [
+          416,
+          416
+        ],
+        "input_pixel_sha256": "d62cb94dcf98cf9c0f36fa7c4df9bce1c10d0d3774cb7ccbf9b56c95393e4d9e",
+        "output_pixel_sha256": "f18b4786f7221146805a323b5b392aa2452d5b2284c17e86a9d65fb97281cca4",
+        "quality": 95,
+        "subsampling": "4:2:0",
+        "byte_budget": 81920,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 71988,
+        "encoded_sha256": "5362020bd9bbdc2e6080b49b2398a0ea85d929535c8629583fe33496465f58b2"
+      },
+      {
+        "stage": 7,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 384
+        },
+        "input_resolution": [
+          416,
+          416
+        ],
+        "output_resolution": [
+          384,
+          384
+        ],
+        "input_pixel_sha256": "f18b4786f7221146805a323b5b392aa2452d5b2284c17e86a9d65fb97281cca4",
+        "output_pixel_sha256": "a84133ca00072f075d11aa98beb16a848890013b406772aa62575094da116c1e"
+      },
+      {
+        "stage": 8,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 70
+        },
+        "input_resolution": [
+          384,
+          384
+        ],
+        "output_resolution": [
+          384,
+          384
+        ],
+        "input_pixel_sha256": "a84133ca00072f075d11aa98beb16a848890013b406772aa62575094da116c1e",
+        "output_pixel_sha256": "ccbecc7ceaadcd06f93a295510a978387f23cee9064a894eed12390b658c0dc9",
+        "quality": 95,
+        "subsampling": "4:2:0",
+        "byte_budget": 71680,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 62132,
+        "encoded_sha256": "ae1870846e1f05dc4202a90840e9d4850910729785b5cc395efdeccc0b3a7f41"
+      },
+      {
+        "stage": 9,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 352
+        },
+        "input_resolution": [
+          384,
+          384
+        ],
+        "output_resolution": [
+          352,
+          352
+        ],
+        "input_pixel_sha256": "ccbecc7ceaadcd06f93a295510a978387f23cee9064a894eed12390b658c0dc9",
+        "output_pixel_sha256": "35882706f1ecf94e71df84c6741b066194292035aeafbfd081b19c8bdce9cd30"
+      },
+      {
+        "stage": 10,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 60
+        },
+        "input_resolution": [
+          352,
+          352
+        ],
+        "output_resolution": [
+          352,
+          352
+        ],
+        "input_pixel_sha256": "35882706f1ecf94e71df84c6741b066194292035aeafbfd081b19c8bdce9cd30",
+        "output_pixel_sha256": "e2f686cee5a21bdbd5023f58881e2ab4ede7b7187d5031746545fbb414290436",
+        "quality": 95,
+        "subsampling": "4:2:0",
+        "byte_budget": 61440,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 53372,
+        "encoded_sha256": "082e67ec49e66a872559ad4f6a7ed75e02658bc819148a63fda0bacef15a9762"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R22",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 80
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          512,
+          512
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "b4cf4af9a3a55378c345ea533b1c522601bb5f5e23ca13a377c064ecad1ba2db",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 47238,
+        "encoded_sha256": "8aaad23529313ad730070662ebb8ab4216ce913b0e658caaa243e4e6f90d45ae"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 80
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          512,
+          512
+        ],
+        "input_pixel_sha256": "b4cf4af9a3a55378c345ea533b1c522601bb5f5e23ca13a377c064ecad1ba2db",
+        "output_pixel_sha256": "a682cde9742b843e2bb9540c0a9bb59526915c5ab67ee58c0ddf83f2013c1cb8",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 31530,
+        "encoded_sha256": "8e78c1b05ab26c6077d3e723fe0a42da5b3735e5979e1339bf7d86077bd8f508"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R23",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 80
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          512,
+          512
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "81142a316f54d4c0cbaaa91eb2f4da3052427b93019202c89aa95c63d0658342",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 38734,
+        "encoded_sha256": "ad2d92374679cf46a718ff60be96ae44c460ccb41bb5c45d7db5a08a6a0975c5"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 80
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          512,
+          512
+        ],
+        "input_pixel_sha256": "81142a316f54d4c0cbaaa91eb2f4da3052427b93019202c89aa95c63d0658342",
+        "output_pixel_sha256": "c2288554bbd88a292e18ecad8ed8c73e3e0dcc3a3e0789efcc87dcd03731893c",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 43892,
+        "encoded_sha256": "456cf0b28b520a0bd45f0bf4ab6e4a4a19d410c27f43eed37033a79f20f27204"
+      }
+    ]
+  },
+  {
+    "method": "unmarked_operation_check",
+    "case": "R24",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 80
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          512,
+          512
+        ],
+        "input_pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85",
+        "output_pixel_sha256": "b4cf4af9a3a55378c345ea533b1c522601bb5f5e23ca13a377c064ecad1ba2db",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 47238,
+        "encoded_sha256": "8aaad23529313ad730070662ebb8ab4216ce913b0e658caaa243e4e6f90d45ae"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 80
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          512,
+          512
+        ],
+        "input_pixel_sha256": "b4cf4af9a3a55378c345ea533b1c522601bb5f5e23ca13a377c064ecad1ba2db",
+        "output_pixel_sha256": "a682cde9742b843e2bb9540c0a9bb59526915c5ab67ee58c0ddf83f2013c1cb8",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 31530,
+        "encoded_sha256": "8e78c1b05ab26c6077d3e723fe0a42da5b3735e5979e1339bf7d86077bd8f508"
+      },
+      {
+        "stage": 3,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 80
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          512,
+          512
+        ],
+        "input_pixel_sha256": "a682cde9742b843e2bb9540c0a9bb59526915c5ab67ee58c0ddf83f2013c1cb8",
+        "output_pixel_sha256": "4d467cd7c6546e57273569982d06f492d774d9c858d88100e3e11cbace537d3c",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 43263,
+        "encoded_sha256": "312aea01bd202e03d7ed81c03adcc922fd5480616c151e5b06bfafc810bde03d"
+      }
+    ]
+  },
+  {
+    "method": "proposal",
+    "case": "R02",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "043b80a92456c4d5a6b035e1781b7c3ef92f7b4f9ec1340f9042a2848debf5f1",
+        "output_pixel_sha256": "851ae38d6ec6e0ca7309d458df91ae94a5213027ee6a6b0e84241e4312e4fcc3"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 80
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "851ae38d6ec6e0ca7309d458df91ae94a5213027ee6a6b0e84241e4312e4fcc3",
+        "output_pixel_sha256": "16ef6313c02ff4c65b4e4ab57580deab6f50284f4a4700b8293bf8ce5144d3bf",
+        "quality": 93,
+        "subsampling": "4:2:0",
+        "byte_budget": 81920,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 79517,
+        "encoded_sha256": "070be900134da9d8b5e9cccf61290c13b32cb405855bdf2d562865eb2da022a7"
+      }
+    ]
+  },
+  {
+    "method": "proposal",
+    "case": "R08",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 320
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "043b80a92456c4d5a6b035e1781b7c3ef92f7b4f9ec1340f9042a2848debf5f1",
+        "output_pixel_sha256": "f6407a4660240fd79c738b5499e0fd744d67028dd1454eb8329e8228bd59d50f"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 75
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "f6407a4660240fd79c738b5499e0fd744d67028dd1454eb8329e8228bd59d50f",
+        "output_pixel_sha256": "afafb72fb1104623ef5a144a0fda42422318246254d9d93bf3c7a716b3cd191a",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 12328,
+        "encoded_sha256": "3697a872218cd36adbc04d5aa0f96da031da6e54d28bf485f8ea8a33fa5c96d2"
+      }
+    ]
+  },
+  {
+    "method": "proposal",
+    "case": "R10",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "browser",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "width": 320,
+          "dpr": 1
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "043b80a92456c4d5a6b035e1781b7c3ef92f7b4f9ec1340f9042a2848debf5f1",
+        "output_pixel_sha256": "737e8cdc735f4203f57252e19d60481ef9e743c330f69892da03c839bfe6f8aa",
+        "chromium_version": "144.0.7559.96",
+        "backend": "Chromium/Playwright",
+        "encoded_bytes": 203637,
+        "encoded_sha256": "226322a83e7aeb4052be23d54b59a89d29705a613e278ff0e97e63a7f8dfd812"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 82
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "737e8cdc735f4203f57252e19d60481ef9e743c330f69892da03c839bfe6f8aa",
+        "output_pixel_sha256": "ab3a449f1834aa2987686b871e2e666f77042f69783c35caed586e161d08e63b",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 22606,
+        "encoded_sha256": "ce361c68655e83d18fca48c1a2840cc711a25393201c4f8a53debb90295a8126"
+      }
+    ]
+  },
+  {
+    "method": "proposal",
+    "case": "R13",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "pdf",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "dpi": 300,
+          "width_pt": 144
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "043b80a92456c4d5a6b035e1781b7c3ef92f7b4f9ec1340f9042a2848debf5f1",
+        "output_pixel_sha256": "07857acd1c8135cd4691fabfad89c997086d781567a368ca4e6a78f38a688614",
+        "pdf_bytes": 789938,
+        "backend": "PyMuPDF",
+        "pdf_renderer_version": "1.26.7",
+        "encoded_bytes": 789938,
+        "encoded_sha256": "c2e7c9f4ec5cbefb65ad47f1fd3c3be728716e4b2db05ecec9b82dbff50a31e6"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 85
+        },
+        "input_resolution": [
+          600,
+          600
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "07857acd1c8135cd4691fabfad89c997086d781567a368ca4e6a78f38a688614",
+        "output_pixel_sha256": "f9920badd69aed513d4b8addad9d2d25a5f70ff771cd31a8d8993ea651538f0a",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 65940,
+        "encoded_sha256": "aebf5070570a00167cd58b99525d49dc739f75307f64555276f15dd156cd653b"
+      }
+    ]
+  },
+  {
+    "method": "dc_dm",
+    "case": "R02",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "99a4df3c13f84efd3efe95339bea9a92064fe378ef1f4b3aa6aeb29585d847b1",
+        "output_pixel_sha256": "2c08057121301de04515c20f7c2e3c16aec595d2e25967d87cfc169fba9ada98"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 80
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "2c08057121301de04515c20f7c2e3c16aec595d2e25967d87cfc169fba9ada98",
+        "output_pixel_sha256": "bbaa72841b250dc36cd06ba45335657c4dc25c96457eddaf45b3aff22c23b63f",
+        "quality": 93,
+        "subsampling": "4:2:0",
+        "byte_budget": 81920,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 81365,
+        "encoded_sha256": "405b6a519a550164ecb551162fa3efe935a49d3d25d91e743a4e15185f827446"
+      }
+    ]
+  },
+  {
+    "method": "dc_dm",
+    "case": "R08",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 320
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "99a4df3c13f84efd3efe95339bea9a92064fe378ef1f4b3aa6aeb29585d847b1",
+        "output_pixel_sha256": "219d03fde8d9a1882fc265c7c025a97803d0e35302d926cdc2ba4139d8d5d61f"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 75
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "219d03fde8d9a1882fc265c7c025a97803d0e35302d926cdc2ba4139d8d5d61f",
+        "output_pixel_sha256": "7235077bf067bce06581258050a14cc9d647938160a62399fd2aff309ed24867",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 12816,
+        "encoded_sha256": "2b169939108928236c056bbe36dfe62afa2562ea0a99ec38d7652d4f88f43160"
+      }
+    ]
+  },
+  {
+    "method": "dc_dm",
+    "case": "R10",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "browser",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "width": 320,
+          "dpr": 1
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "99a4df3c13f84efd3efe95339bea9a92064fe378ef1f4b3aa6aeb29585d847b1",
+        "output_pixel_sha256": "847bc5248e1fdf63388e7c584b09a372b4e5eaa783a4244d1d3c534dfdc0d7f4",
+        "chromium_version": "144.0.7559.96",
+        "backend": "Chromium/Playwright",
+        "encoded_bytes": 205500,
+        "encoded_sha256": "61443cce6ef2d3a2050532b494c32201689bc0b47d2f4bf96cbd6a4ab8925f2b"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 82
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "847bc5248e1fdf63388e7c584b09a372b4e5eaa783a4244d1d3c534dfdc0d7f4",
+        "output_pixel_sha256": "4bf62a3619b5cd7c9b6023312d6f39b6b1436c45629cd8599340ad7bf7c5db19",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 22881,
+        "encoded_sha256": "b921a0978f4068cbfa1ec1a5260daf28e00fb9887ee25f9a9968389ce9980277"
+      }
+    ]
+  },
+  {
+    "method": "dc_dm",
+    "case": "R13",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "pdf",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "dpi": 300,
+          "width_pt": 144
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "99a4df3c13f84efd3efe95339bea9a92064fe378ef1f4b3aa6aeb29585d847b1",
+        "output_pixel_sha256": "1760f7c862576eec66aab32e227a7910f00d34b030b1a8edadc693e0ac811cdf",
+        "pdf_bytes": 789938,
+        "backend": "PyMuPDF",
+        "pdf_renderer_version": "1.26.7",
+        "encoded_bytes": 789938,
+        "encoded_sha256": "1f12c47b788e732c55fa245aa95d71484a33bb6275eda56d5d092109a8cbc8eb"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 85
+        },
+        "input_resolution": [
+          600,
+          600
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "1760f7c862576eec66aab32e227a7910f00d34b030b1a8edadc693e0ac811cdf",
+        "output_pixel_sha256": "9c394fee3bce670d5dcb18e1056d927aaac074480e1e085e997d0664f4a48386",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 67654,
+        "encoded_sha256": "910d69ce836e6dd485becb460c9131737852101123e383a251148ba067923097"
+      }
+    ]
+  },
+  {
+    "method": "hess_nha2023",
+    "case": "R02",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "1bb9102d799b6c0cdefdfe78969450e866f5bf09337d47a773eae63bdfe2bfea",
+        "output_pixel_sha256": "697b450cd6501fcc5b069b8ce149d8de6b8cf3f41598443b723c149289d7c7f7"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 80
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "697b450cd6501fcc5b069b8ce149d8de6b8cf3f41598443b723c149289d7c7f7",
+        "output_pixel_sha256": "22a7c2a30d62decf2de3cc57a7d6a90ed3cadf65981708067c0b2a49d54c4b87",
+        "quality": 93,
+        "subsampling": "4:2:0",
+        "byte_budget": 81920,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 79506,
+        "encoded_sha256": "5dc6562d2a0c616bb0bef7a5f5e20be1302a9662e3d04cefdd78f562f04c683a"
+      }
+    ]
+  },
+  {
+    "method": "hess_nha2023",
+    "case": "R08",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 320
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "1bb9102d799b6c0cdefdfe78969450e866f5bf09337d47a773eae63bdfe2bfea",
+        "output_pixel_sha256": "76d900cf339ef7999a4c6c63125389cc0bb58c8617364a2a5fd645f313f4d20d"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 75
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "76d900cf339ef7999a4c6c63125389cc0bb58c8617364a2a5fd645f313f4d20d",
+        "output_pixel_sha256": "39fa2b3a92e9e7751afd34cd7272828c73692b64b788e1ada7a31e7266f54c25",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 12340,
+        "encoded_sha256": "148b49fd991ef83ed33ab160d43628a6b76aa06649e7c3d04546ab921e5a5c89"
+      }
+    ]
+  },
+  {
+    "method": "hess_nha2023",
+    "case": "R10",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "browser",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "width": 320,
+          "dpr": 1
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "1bb9102d799b6c0cdefdfe78969450e866f5bf09337d47a773eae63bdfe2bfea",
+        "output_pixel_sha256": "d1766c70f71b8e22a2fa32008bdbdbac0f5b90d45d1ef43b5f7675868a43e146",
+        "chromium_version": "144.0.7559.96",
+        "backend": "Chromium/Playwright",
+        "encoded_bytes": 203727,
+        "encoded_sha256": "7b609610f0970d3dc3b99966f621e9054d455c511c9248326577df739e719e58"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 82
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "d1766c70f71b8e22a2fa32008bdbdbac0f5b90d45d1ef43b5f7675868a43e146",
+        "output_pixel_sha256": "c2e75baaefd617f927fe5605138960c2c5c861a6a6d1d876229a44b5a6b55fd0",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 22540,
+        "encoded_sha256": "7deef31a0bbfdb4aaf036fe15023b2e84c87e02452f0307d15e2e4da95af7556"
+      }
+    ]
+  },
+  {
+    "method": "hess_nha2023",
+    "case": "R13",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "pdf",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "dpi": 300,
+          "width_pt": 144
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "1bb9102d799b6c0cdefdfe78969450e866f5bf09337d47a773eae63bdfe2bfea",
+        "output_pixel_sha256": "3d9d1b97c5feea38aa7e69596785354b6d006fce226ad64f72565e2f4b7eb49c",
+        "pdf_bytes": 789938,
+        "backend": "PyMuPDF",
+        "pdf_renderer_version": "1.26.7",
+        "encoded_bytes": 789938,
+        "encoded_sha256": "201376d6a8b1be0ba9c4178716d4b7920464abdb2148e8918c78a6f1a27e753f"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 85
+        },
+        "input_resolution": [
+          600,
+          600
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "3d9d1b97c5feea38aa7e69596785354b6d006fce226ad64f72565e2f4b7eb49c",
+        "output_pixel_sha256": "ad94ae374e04ba5ce0033d5bf0c5632a146eebc08b7c9f07027424e8a2562d0a",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 65773,
+        "encoded_sha256": "3c4f7c50a24b4e0c8289ede3a11f126f0722c33413d6823543fff6ab1908b751"
+      }
+    ]
+  },
+  {
+    "method": "camd_qim2024",
+    "case": "R02",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "99c241f06798ad63e0c7494ab4d9dd673f36111223a20988f020103f9392df9e",
+        "output_pixel_sha256": "bcdf55fbf122d5be11c4b97f5519489acd10bb3622137fc541557054f897e052"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 80
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "bcdf55fbf122d5be11c4b97f5519489acd10bb3622137fc541557054f897e052",
+        "output_pixel_sha256": "c9403408cd29f7ba7439037ea7267636446c11fc76af4e215b6d6aac892cf7d8",
+        "quality": 93,
+        "subsampling": "4:2:0",
+        "byte_budget": 81920,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 80223,
+        "encoded_sha256": "6f00958dbc4c36038c34f687376e90871254af86e12b37a7d7081c0e3f69ae48"
+      }
+    ]
+  },
+  {
+    "method": "camd_qim2024",
+    "case": "R08",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 320
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "99c241f06798ad63e0c7494ab4d9dd673f36111223a20988f020103f9392df9e",
+        "output_pixel_sha256": "c4b66f9a1077b7f5eb624fb252c3bfc23e64063357851038afd2d9f5b035c9c3"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 75
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "c4b66f9a1077b7f5eb624fb252c3bfc23e64063357851038afd2d9f5b035c9c3",
+        "output_pixel_sha256": "d81127b28b0f01f513bb453b65683db4095dd6efaa71a69a8450d8bef0267ac8",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 12360,
+        "encoded_sha256": "e5900306e70b1013f29b535f73230c9c64521f1930950c3e984d6c351a79b14c"
+      }
+    ]
+  },
+  {
+    "method": "camd_qim2024",
+    "case": "R10",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "browser",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "width": 320,
+          "dpr": 1
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "99c241f06798ad63e0c7494ab4d9dd673f36111223a20988f020103f9392df9e",
+        "output_pixel_sha256": "43bea1fe0dc956900b8ec31c06be9cc62dc8a0c65a850d584be7987cc129ac8e",
+        "chromium_version": "144.0.7559.96",
+        "backend": "Chromium/Playwright",
+        "encoded_bytes": 204135,
+        "encoded_sha256": "fb6a6d33c3d43ce781afa5f37c74429bd132a2eb032888d054fd2f1435eb6f6b"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 82
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "43bea1fe0dc956900b8ec31c06be9cc62dc8a0c65a850d584be7987cc129ac8e",
+        "output_pixel_sha256": "a99faf12a504817ae8b37678e4c3a9a6ff5b8f43387e1b9df9472952e5afaf08",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 22717,
+        "encoded_sha256": "029815bfe1f5c81d075bf3ee3265aff6094975dccf7200be6c5da2308a7d1340"
+      }
+    ]
+  },
+  {
+    "method": "camd_qim2024",
+    "case": "R13",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "pdf",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "dpi": 300,
+          "width_pt": 144
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "99c241f06798ad63e0c7494ab4d9dd673f36111223a20988f020103f9392df9e",
+        "output_pixel_sha256": "812654ae2562f1d9b3ecd8125eee340464f4ac61971262d9ae75daf1a25811ed",
+        "pdf_bytes": 789938,
+        "backend": "PyMuPDF",
+        "pdf_renderer_version": "1.26.7",
+        "encoded_bytes": 789938,
+        "encoded_sha256": "1e98d72abb5f52a0a748bf0602165373436fd3d3481c5905a3192ce4d251b028"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 85
+        },
+        "input_resolution": [
+          600,
+          600
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "812654ae2562f1d9b3ecd8125eee340464f4ac61971262d9ae75daf1a25811ed",
+        "output_pixel_sha256": "3fbbb890242901f3ca0902561974eaa5f4b87bc6d44d0a71015c8a1f72900480",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 66605,
+        "encoded_sha256": "928d07b10330844b953dd8c1f3a6d1e9b4cd0026f2a4deef7de61a5217ab2a45"
+      }
+    ]
+  },
+  {
+    "method": "hahn_dm2026",
+    "case": "R02",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "763dfd7ec2aee97eb01374e81103da931b087d268f47dbe798b3323edaf09d71",
+        "output_pixel_sha256": "73bb41f82321304df67376cd4b69a5394898a5971d9c27504b58a833e3bf50b6"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 80
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "73bb41f82321304df67376cd4b69a5394898a5971d9c27504b58a833e3bf50b6",
+        "output_pixel_sha256": "1d3a71df4acf31281af6ccf25d2dab14b575d577c8f68a09e53d73f9edf55eb1",
+        "quality": 93,
+        "subsampling": "4:2:0",
+        "byte_budget": 81920,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 79419,
+        "encoded_sha256": "358ed72b5cb1d3efe884ce8c11b8d6c568505af2879b43a30650771630d9a45f"
+      }
+    ]
+  },
+  {
+    "method": "hahn_dm2026",
+    "case": "R08",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 320
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "763dfd7ec2aee97eb01374e81103da931b087d268f47dbe798b3323edaf09d71",
+        "output_pixel_sha256": "35cefe2d42c64405c3ab068c76e6dbeb464123a6069d8e240b0e24f0ec65cbff"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 75
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "35cefe2d42c64405c3ab068c76e6dbeb464123a6069d8e240b0e24f0ec65cbff",
+        "output_pixel_sha256": "88a77a7b5a3cdede1ee7e751f0ecac2a79afffc0af5c36dd0c79aa7e5f4489c2",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 12256,
+        "encoded_sha256": "aba58f2ad0eec3cc5435252d3199a78928167caa69744de32a2925529583e6d5"
+      }
+    ]
+  },
+  {
+    "method": "hahn_dm2026",
+    "case": "R10",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "browser",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "width": 320,
+          "dpr": 1
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "763dfd7ec2aee97eb01374e81103da931b087d268f47dbe798b3323edaf09d71",
+        "output_pixel_sha256": "caa7bd5505de5fb06f277c1c470baf218413d679210e6defc1ceb81c45b44783",
+        "chromium_version": "144.0.7559.96",
+        "backend": "Chromium/Playwright",
+        "encoded_bytes": 203252,
+        "encoded_sha256": "7c43a6bd355502de2dae93f51285a0bd982eafd0f57b01a853cbc0e8aa62c471"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 82
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "caa7bd5505de5fb06f277c1c470baf218413d679210e6defc1ceb81c45b44783",
+        "output_pixel_sha256": "35db21657dee7eba9977a2a69fed2c7e7c598f7f7e181867c2bb764072472b2c",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 22486,
+        "encoded_sha256": "06724027a3a3043141533fe2fc2fc723ede4112c1f0747366d2ae21ae4796574"
+      }
+    ]
+  },
+  {
+    "method": "hahn_dm2026",
+    "case": "R13",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "pdf",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "dpi": 300,
+          "width_pt": 144
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "763dfd7ec2aee97eb01374e81103da931b087d268f47dbe798b3323edaf09d71",
+        "output_pixel_sha256": "22f26b1b196fb86842b3b33baa547c4b5059517ba09ae28cb432f6bb1e059d4b",
+        "pdf_bytes": 789938,
+        "backend": "PyMuPDF",
+        "pdf_renderer_version": "1.26.7",
+        "encoded_bytes": 789938,
+        "encoded_sha256": "598ad97c39b23ce00ff06940ded3ed17a765143f3793622237d40969bad2a8c7"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 85
+        },
+        "input_resolution": [
+          600,
+          600
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "22f26b1b196fb86842b3b33baa547c4b5059517ba09ae28cb432f6bb1e059d4b",
+        "output_pixel_sha256": "b5b73cb4a7246900a6a189274a2f1c20d3bfd54692e3df9daadcd4e0a838c9ec",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 65766,
+        "encoded_sha256": "23d42bd61736b0c20fbbfefe461c6d58949669e5c850e527aa1ac15f0d2f7492"
+      }
+    ]
+  },
+  {
+    "method": "entropy_lqim2018",
+    "case": "R02",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "32b5bdf1c512a146234cc486b1c0cb182ed93444d57e37d4883b7dc195376fef",
+        "output_pixel_sha256": "1f008beb4aafcdf445849bc45cb2455b05431218287c7f0ac5c9ccd6f7a685f4"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 80
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "1f008beb4aafcdf445849bc45cb2455b05431218287c7f0ac5c9ccd6f7a685f4",
+        "output_pixel_sha256": "643ec7fe0b2b28f49fa1e8298c1f32d01af5b3f9898deb414aa3fb9fcce7f822",
+        "quality": 93,
+        "subsampling": "4:2:0",
+        "byte_budget": 81920,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 79520,
+        "encoded_sha256": "1ffbef2a37bc821757d29756bc1ecc15e0f574d92d66b7a0c1f67033a78e32c4"
+      }
+    ]
+  },
+  {
+    "method": "entropy_lqim2018",
+    "case": "R08",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 320
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "32b5bdf1c512a146234cc486b1c0cb182ed93444d57e37d4883b7dc195376fef",
+        "output_pixel_sha256": "3ed3ab3c56bee853ace0752227e8ce08f5de8ee8d3139b01972e338e94758f4a"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 75
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "3ed3ab3c56bee853ace0752227e8ce08f5de8ee8d3139b01972e338e94758f4a",
+        "output_pixel_sha256": "ab671cfa75263cedc26fbbff6e5f47ba2900cef52ce83d5090802cfe978202d3",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 12238,
+        "encoded_sha256": "70b98bda983c251eea60774bad1ce0c76f7403594d79be04fe075d5473113bbd"
+      }
+    ]
+  },
+  {
+    "method": "entropy_lqim2018",
+    "case": "R10",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "browser",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "width": 320,
+          "dpr": 1
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "32b5bdf1c512a146234cc486b1c0cb182ed93444d57e37d4883b7dc195376fef",
+        "output_pixel_sha256": "59a817cdd54528f1762f77db51890b14035ed5d6b4ba5050185773519e9f92bd",
+        "chromium_version": "144.0.7559.96",
+        "backend": "Chromium/Playwright",
+        "encoded_bytes": 203400,
+        "encoded_sha256": "0742e5768c5affec26f147efdee4f546fc7c03039255d2bfb2960b4ccd5c34dd"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 82
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "59a817cdd54528f1762f77db51890b14035ed5d6b4ba5050185773519e9f92bd",
+        "output_pixel_sha256": "830b7348238c1907a308a39c1c2c167c1b27fc702c0d5f07c6029893f00182a7",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 22524,
+        "encoded_sha256": "928ab44f9e00d439c525e9a364dcb4f0aed5d6bf5914d415acd49fdb12ea1b63"
+      }
+    ]
+  },
+  {
+    "method": "entropy_lqim2018",
+    "case": "R13",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "pdf",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "dpi": 300,
+          "width_pt": 144
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "32b5bdf1c512a146234cc486b1c0cb182ed93444d57e37d4883b7dc195376fef",
+        "output_pixel_sha256": "4235e9cb7e85143a11e9006ca941f8cdc7ba56e1f888e5bf4b24540a8e5ab376",
+        "pdf_bytes": 789938,
+        "backend": "PyMuPDF",
+        "pdf_renderer_version": "1.26.7",
+        "encoded_bytes": 789938,
+        "encoded_sha256": "4f2e8a3afec7f965b0d1a47623ccea81eea6de30a0bcde541383bcc9b4eac897"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 85
+        },
+        "input_resolution": [
+          600,
+          600
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "4235e9cb7e85143a11e9006ca941f8cdc7ba56e1f888e5bf4b24540a8e5ab376",
+        "output_pixel_sha256": "5eac96c6f8f532c6f586ed84428d4c8f0fb46cf8ec3927c8087c9cdce1230a58",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 65774,
+        "encoded_sha256": "919d29bdbe458ec9720ca6004b8984ef57dcae5a498f820913e3748bdf33f714"
+      }
+    ]
+  },
+  {
+    "method": "interblock_dct2023",
+    "case": "R02",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "d6ecf97ad12964ac1d80bb67c1094d08f92ec00d27580017a56b1edc397c287e",
+        "output_pixel_sha256": "8ffa8f3711e552ef5fc3365e34038111a15f7ab690bade4700976e98f9e2dbf7"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 80
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "8ffa8f3711e552ef5fc3365e34038111a15f7ab690bade4700976e98f9e2dbf7",
+        "output_pixel_sha256": "0e1cf8af4f1f682171f21e8f56272e65bcee32f66327935172f9061f8f728fda",
+        "quality": 92,
+        "subsampling": "4:2:0",
+        "byte_budget": 81920,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 76295,
+        "encoded_sha256": "3505a2fa761ad1b8333e344d2661da749ecddb53ec73fa9baeb9fecfca9004df"
+      }
+    ]
+  },
+  {
+    "method": "interblock_dct2023",
+    "case": "R08",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 320
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "d6ecf97ad12964ac1d80bb67c1094d08f92ec00d27580017a56b1edc397c287e",
+        "output_pixel_sha256": "770f2e92a6d31f479150f48e02401a180131d647bd45558cf806c264992fabc1"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 75
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "770f2e92a6d31f479150f48e02401a180131d647bd45558cf806c264992fabc1",
+        "output_pixel_sha256": "eae5c185fbff01abb9eb57b9a5cacecf49654bdd2a7028b83fecea8a8d085a90",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 12816,
+        "encoded_sha256": "375b2bec86f9aa9fe167cc68f39c9a871f48611fbe2dc38595c1f83057f12311"
+      }
+    ]
+  },
+  {
+    "method": "interblock_dct2023",
+    "case": "R10",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "browser",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "width": 320,
+          "dpr": 1
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "d6ecf97ad12964ac1d80bb67c1094d08f92ec00d27580017a56b1edc397c287e",
+        "output_pixel_sha256": "2338c3a05b987f7b1d842d767d90c088664e11d678077b0f3431639a61c2ad51",
+        "chromium_version": "144.0.7559.96",
+        "backend": "Chromium/Playwright",
+        "encoded_bytes": 208848,
+        "encoded_sha256": "dd40939ffcaf51b173c69f7df7c4d6599db91fb3bbbe706e4a64c90d90bc4950"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 82
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "2338c3a05b987f7b1d842d767d90c088664e11d678077b0f3431639a61c2ad51",
+        "output_pixel_sha256": "adcd7ce0c3e737e7e5347f51cd4bc4d636b1af734c9d73b31ce1581c049de3d4",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 22909,
+        "encoded_sha256": "eae65904a8e6a7980b335d5ddb34dc2fc0919d001426e4eb9662b3567fbaad74"
+      }
+    ]
+  },
+  {
+    "method": "interblock_dct2023",
+    "case": "R13",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "pdf",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "dpi": 300,
+          "width_pt": 144
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "d6ecf97ad12964ac1d80bb67c1094d08f92ec00d27580017a56b1edc397c287e",
+        "output_pixel_sha256": "83564a80687887097a07e2f74e1502b421890573736961ee0dba846b498e872f",
+        "pdf_bytes": 789938,
+        "backend": "PyMuPDF",
+        "pdf_renderer_version": "1.26.7",
+        "encoded_bytes": 789938,
+        "encoded_sha256": "17c0ea5757fc00aaf39fd2fca0dd82572c0d57167309e1c62078ab46883370f4"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 85
+        },
+        "input_resolution": [
+          600,
+          600
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "83564a80687887097a07e2f74e1502b421890573736961ee0dba846b498e872f",
+        "output_pixel_sha256": "2947b8f2020a29fe65651c9a850f4f8a52bc57cc1efa5f22e0503f1023406c12",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 69380,
+        "encoded_sha256": "8fa28748178f78d8376fce26f87e60e05f925cb916b2b87c3609e44badfc04c9"
+      }
+    ]
+  },
+  {
+    "method": "hamidi_dft_dct2018",
+    "case": "R02",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 480
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "5e237c62758465494ce223317de42708604a993a38c42b38456f2dffe99798b7",
+        "output_pixel_sha256": "1d149f0035a44eb49a6287e97dc6649e071404438e583d493cb8dfdb451e7023"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg_budget",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "kib": 80
+        },
+        "input_resolution": [
+          480,
+          480
+        ],
+        "output_resolution": [
+          480,
+          480
+        ],
+        "input_pixel_sha256": "1d149f0035a44eb49a6287e97dc6649e071404438e583d493cb8dfdb451e7023",
+        "output_pixel_sha256": "aa4e9ec06c28a22d1a508ff4d7358cf929d97fd116b040f6028fba75c290380c",
+        "quality": 90,
+        "subsampling": "4:2:0",
+        "byte_budget": 81920,
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 79602,
+        "encoded_sha256": "5fe0eb858d366cf3ec22315bfd230b3325c7b4120508b499dc20b94c9336212c"
+      }
+    ]
+  },
+  {
+    "method": "hamidi_dft_dct2018",
+    "case": "R08",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "resize",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "side": 320
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "5e237c62758465494ce223317de42708604a993a38c42b38456f2dffe99798b7",
+        "output_pixel_sha256": "7a379d24e44f43951403f7566d2abef22de0b0fbb4474fd5a2635e5b2f3028a7"
+      },
+      {
+        "stage": 2,
+        "operation": "webp",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 75
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "7a379d24e44f43951403f7566d2abef22de0b0fbb4474fd5a2635e5b2f3028a7",
+        "output_pixel_sha256": "c3b9f19b154a9430ed8364d0ea572805ed46ab8a35b3e93a6790d37e67c0a22f",
+        "backend": "Pillow/libwebp",
+        "codec_version": "1.6.0",
+        "encoded_bytes": 14444,
+        "encoded_sha256": "c0dee3a27f43c1d5e1ad5984ace998638a0f60aeaa33064a7465b470a8bfcf1c"
+      }
+    ]
+  },
+  {
+    "method": "hamidi_dft_dct2018",
+    "case": "R10",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "browser",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "width": 320,
+          "dpr": 1
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "5e237c62758465494ce223317de42708604a993a38c42b38456f2dffe99798b7",
+        "output_pixel_sha256": "61f3d0130186e978e6453eed1cd2ff3e26cacf4e1d14e3682e3af21b3feec605",
+        "chromium_version": "144.0.7559.96",
+        "backend": "Chromium/Playwright",
+        "encoded_bytes": 214365,
+        "encoded_sha256": "ada65fcd6dd3b3db4c567f5a2591d27a7fccf748a37aa6566dbe6a0610273350"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 82
+        },
+        "input_resolution": [
+          320,
+          320
+        ],
+        "output_resolution": [
+          320,
+          320
+        ],
+        "input_pixel_sha256": "61f3d0130186e978e6453eed1cd2ff3e26cacf4e1d14e3682e3af21b3feec605",
+        "output_pixel_sha256": "e69097e719b59db7eb276761b9c72426744454dc32a772525bbcc5e0b16e13be",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 24970,
+        "encoded_sha256": "4207a417f60407336bdf26c1a1e1af1c79de3c162e5ff6a15c41c1c9bc26c125"
+      }
+    ]
+  },
+  {
+    "method": "hamidi_dft_dct2018",
+    "case": "R13",
+    "trace": [
+      {
+        "stage": 1,
+        "operation": "pdf",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "dpi": 300,
+          "width_pt": 144
+        },
+        "input_resolution": [
+          512,
+          512
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "5e237c62758465494ce223317de42708604a993a38c42b38456f2dffe99798b7",
+        "output_pixel_sha256": "5af0d68e27ab74bd2052f6f8e8d088d1d3907b3bc2b9a8e3a7800b0b4cff5aa3",
+        "pdf_bytes": 789938,
+        "backend": "PyMuPDF",
+        "pdf_renderer_version": "1.26.7",
+        "encoded_bytes": 789938,
+        "encoded_sha256": "916a1c7fd12b732c70167bc30bb4bf3a2f3802666edaa0e41b0cda248b02f879"
+      },
+      {
+        "stage": 2,
+        "operation": "jpeg",
+        "execution_scope": "local_executed_operation_not_platform_capture",
+        "parameters": {
+          "quality": 85
+        },
+        "input_resolution": [
+          600,
+          600
+        ],
+        "output_resolution": [
+          600,
+          600
+        ],
+        "input_pixel_sha256": "5af0d68e27ab74bd2052f6f8e8d088d1d3907b3bc2b9a8e3a7800b0b4cff5aa3",
+        "output_pixel_sha256": "3b7658339df44484c93a1fa6d839e1301ce09e24d78f5c901cd1eb1b4bf36fa5",
+        "subsampling": "4:2:0",
+        "backend": "Pillow/libjpeg",
+        "codec_version": "6.2",
+        "encoded_bytes": 78053,
+        "encoded_sha256": "e05060bef736f69f22c0f6105aa4e1264ef513f4dec8ee9cb67f65f7015a8ff8"
+      }
+    ]
+  }
+]

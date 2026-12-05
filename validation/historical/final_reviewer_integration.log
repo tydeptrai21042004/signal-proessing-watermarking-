@@ -1,0 +1,23 @@
+Calibrated profiles: ['proposal', 'A01_fixed_reference', 'A02_radial_reference', 'A03_point_coset', 'A04_guarded_qim', 'A05_single_attack_calibration']
+[all] 3/12 complete, 0 failed; bundled_house proposal
+[all] 6/12 complete, 0 failed; bundled_house dc_dm
+[all] 9/12 complete, 0 failed; bundled_house proposal
+[all] 12/12 complete, 0 failed; bundled_house dc_dm
+Main progress {'track': 'all', 'planned': 12, 'complete': 12, 'failed': 0, 'pending': 0, 'elapsed_seconds': 3.322615374999714, 'eta_seconds': 0.0, 'status': 'complete'}
+Low-FPR local progress {'track': 'detection', 'planned': 6, 'complete': 6, 'failed': 0, 'pending': 0, 'elapsed_seconds': 0.009632288999910088, 'eta_seconds': 0.0, 'status': 'complete'}
+[ablation] 3/36 complete, 0 failed; bundled_house proposal
+[ablation] 6/36 complete, 0 failed; bundled_house A01_fixed_reference
+[ablation] 9/36 complete, 0 failed; bundled_house A02_radial_reference
+[ablation] 9/36 complete, 3 failed; bundled_house A03_point_coset
+[ablation] 9/36 complete, 6 failed; bundled_house A04_guarded_qim
+[ablation] 12/36 complete, 6 failed; bundled_house A05_single_attack_calibration
+[ablation] 15/36 complete, 6 failed; bundled_house proposal
+[ablation] 18/36 complete, 6 failed; bundled_house A01_fixed_reference
+[ablation] 21/36 complete, 6 failed; bundled_house A02_radial_reference
+[ablation] 21/36 complete, 9 failed; bundled_house A03_point_coset
+[ablation] 21/36 complete, 12 failed; bundled_house A04_guarded_qim
+[ablation] 24/36 complete, 12 failed; bundled_house A05_single_attack_calibration
+Control parameters [('proposal', 14.0), ('A01_fixed_reference', 14.0), ('A02_radial_reference', 14.0), ('A03_point_coset', 10.0), ('A04_guarded_qim', 14.0), ('A05_single_attack_calibration', 14.0)]
+Errors [{'method': 'A03_point_coset', 'error': 'RuntimeError: InfeasibleEmbedding: No tested continuous reserve meets hard RGB budget'}, {'method': 'A04_guarded_qim', 'error': 'RuntimeError: InfeasibleEmbedding: No tested continuous reserve meets hard RGB budget'}]
+Ablation progress {'track': 'ablation', 'planned': 36, 'complete': 24, 'failed': 12, 'pending': 0, 'elapsed_seconds': 7.470926076000069, 'eta_seconds': 0.0, 'status': 'incomplete'}
+Reviewer track integration completed; this is a local pilot, not a population FPR test.

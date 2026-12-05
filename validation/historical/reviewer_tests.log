@@ -1,0 +1,8 @@
+test_low_fpr_resolution (test_reviewer_evidence.ReviewerEvidenceTests.test_low_fpr_resolution) ... ok
+test_map_does_not_certify_missing_results (test_reviewer_evidence.ReviewerEvidenceTests.test_map_does_not_certify_missing_results) ... ok
+test_prescribed_guards (test_reviewer_evidence.ReviewerEvidenceTests.test_prescribed_guards) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.042s
+
+OK

@@ -1,0 +1,11 @@
+test_boundary_cases (test_margin_optimization.SafeSetTests.test_boundary_cases) ... ok
+test_independent_optimizer_and_kkt (test_margin_optimization.SafeSetTests.test_independent_optimizer_and_kkt) ... ok
+test_integral_and_bound (test_margin_optimization.SafeSetTests.test_integral_and_bound) ... ok
+test_nonnegative_projection_frontier (test_margin_optimization.SafeSetTests.test_nonnegative_projection_frontier) ... ok
+test_profile_identity_and_registry (test_margin_optimization.SafeSetTests.test_profile_identity_and_registry) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.404s
+
+OK
+Independent SLSQP successes: 39/40

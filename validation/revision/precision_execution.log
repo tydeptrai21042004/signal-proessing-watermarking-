@@ -1,0 +1,13 @@
+Girl
+airplane
+athens
+baboon
+butfly
+house
+manhatan
+milkdrop
+pepper
+safari
+sailboat
+tiffany
+integrated fallback {'effective_continuous_budget': 203583.01298386118, 'effective_budget_fraction': 1.0, 'reserve_retries': 0, 'initial_clean_errors': 0, 'correction_attempts': 0, 'accepted_corrections': 0, 'fixed_reference_sse': 156530.6315197091, 'projection_energy_saved': 584.1008897881838, 'projection_geometry': 'conic', 'realized_clean_errors': 0, 'integer_certified': True, 'direct_repair': True, 'repair_guard_fraction': 0.15, 'repair_scale_seed': 1.0}

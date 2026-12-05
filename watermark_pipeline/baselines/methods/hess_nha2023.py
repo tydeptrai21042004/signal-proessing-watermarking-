@@ -249,7 +249,7 @@ class HessNha2023Hessenberg:
         )
         return out, key
 
-    def extract(self, possibly_attacked_rgb: np.ndarray, key: HessNha2023Key, host_rgb: np.ndarray | None = None):
+    def _extract_reference(self, possibly_attacked_rgb: np.ndarray, key: HessNha2023Key, host_rgb: np.ndarray | None = None):
         img = np.asarray(possibly_attacked_rgb, dtype=np.uint8)
         if img.ndim != 3 or img.shape[2] != 3:
             raise ValueError(f"Image must be RGB HxWx3, got {img.shape}")
@@ -314,6 +314,35 @@ class HessNha2023Hessenberg:
         wm01 = _descramble(wm_scr_rec, key.arnold_iter, key.arnold_period)
         out = (wm01 * 255).astype(np.uint8)
         return out[: key.watermark_shape[0], : key.watermark_shape[1]]
+
+
+    def extract(self, possibly_attacked_rgb, key, host_rgb=None):
+        """Equivalent H22 quadratic form, with LAPACK boundary/tie fallback."""
+        img=np.asarray(possibly_attacked_rgb,dtype=np.uint8)
+        n=int(key.wm_size); bs=int(key.block_size)
+        if img.ndim!=3 or len(key.embed_channels)!=1 or img.shape[0]%(n*bs) or img.shape[1]%(n*bs):
+            return self._extract_reference(img,key,host_rgb)
+        br,bc=img.shape[0]//bs,img.shape[1]//bs
+        blocks=img[...,key.embed_channels[0]].astype(float).reshape(br,bs,bc,bs).transpose(0,2,1,3).reshape(-1,bs,bs)
+        v=blocks[:,1:,0].copy(); norm=np.linalg.norm(v,axis=1); zero=norm==0; v[zero]=[1,0,0]; norm[zero]=1.; v/=norm[:,None]
+        h=np.einsum('bi,bij,bj->b',v,blocks[:,1:,1:],v)
+        t=float(key.quantization_step); z=np.mod(h,t)
+        near=(np.minimum(z,t-z)<1e-8)|(abs(z-t/2)<1e-8)
+        for i in np.flatnonzero(near): h[i]=linalg.hessenberg(blocks[i],calc_q=False,check_finite=False)[1,1]
+        z=np.mod(h,t).reshape(br,bc); b=z>=t/2; conf=abs(z-t/2); shape=(br//n,n,bc//n,n); count=br*bc//(n*n)
+        ones=b.reshape(shape).sum(axis=(0,2)); c1=np.where(b,conf,0).reshape(shape).sum(axis=(0,2)); c0=np.where(b,0,conf).reshape(shape).sum(axis=(0,2))
+        rec=(ones>count/2)|((ones==count/2)&(c1>=c0))
+        # Confidence ties can differ at roundoff scale; reproduce the original
+        # scalar accumulation for precisely those watermark positions.
+        for i,j in np.argwhere((ones==count/2)&(abs(c1-c0)<1e-7)):
+            vals=[]
+            for r in range(i,br,n):
+                for c in range(j,bc,n):
+                    h22=linalg.hessenberg(blocks[r*bc+c],calc_q=False,check_finite=False)[1,1]
+                    vals.append(_extract_bit_h22(h22,t))
+            bits=np.array([q[0] for q in vals]); cs=np.array([q[1] for q in vals]); oo=np.sum(bits==1)
+            rec[i,j]=oo>count/2 or (oo==count/2 and np.sum(cs[bits==1])>=np.sum(cs[bits==0]))
+        return (_descramble(rec.astype(np.uint8),key.arnold_iter,key.arnold_period)*255)[:key.watermark_shape[0],:key.watermark_shape[1]]
 
 
 __all__ = [

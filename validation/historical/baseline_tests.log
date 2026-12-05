@@ -1,0 +1,9 @@
+test_registry (test_added_baselines.AddedBaselines.test_registry) ... ok
+test_dc (test_added_baselines.AddedBaselines.test_dc) ... ok
+test_hahn (test_added_baselines.AddedBaselines.test_hahn) ... ok
+test_camd (test_added_baselines.AddedBaselines.test_camd) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.110s
+
+OK

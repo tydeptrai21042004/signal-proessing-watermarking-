@@ -24,10 +24,12 @@ def sequential_runtime(root, manifest, profile, out, seed, max_hosts=3):
             for rep in range(3):
                 if deadline_reached(): break
                 r=dict(method=mid,host=h['id'],payload=label,repeat=rep,status='failed')
+                t=time.perf_counter()
                 try:
-                    t=time.perf_counter(); y,k=m.embed(x,w); t1=time.perf_counter(); pred=m.extract(y,k); t2=time.perf_counter()
-                    r.update(status='complete',embed_ms=(t1-t)*1000,extract_ms=(t2-t1)*1000,clean_ber=ber(w,pred),clean_psnr=psnr(x,y))
-                except Exception as exc: r['error']=f'{type(exc).__name__}: {exc}'
+                    y,k=m.embed(x,w); t1=time.perf_counter(); pred=m.extract(y,k); t2=time.perf_counter()
+                    audit=getattr(m,'last_audit',{}); r['embedding_path']='joint_feasibility' if audit.get('joint_feasibility') else 'direct_repair' if audit.get('direct_repair') else 'normal' if mid=='proposal' else 'baseline'
+                    r.update(status='complete',embed_ms=(t1-t)*1000,extract_ms=(t2-t1)*1000,clean_ber=ber(w,pred),clean_psnr=psnr(x,y),attempt_ms=(t2-t)*1000)
+                except Exception as exc: r.update(error=f'{type(exc).__name__}: {exc}',attempt_ms=(time.perf_counter()-t)*1000)
                 rows.append(r)
             if deadline_reached(): break
         if deadline_reached(): break
@@ -36,6 +38,10 @@ def sequential_runtime(root, manifest, profile, out, seed, max_hosts=3):
     if len(ok):
         med=ok.groupby(['method','host'])[['embed_ms','extract_ms']].median()
         med.groupby('method').agg(['mean','median','count']).to_csv(out/'sequential_runtime_summary.csv')
+    if len(df):
+        df.groupby('method').attempt_ms.agg(['mean','median','max','count']).to_csv(out/'sequential_attempt_runtime.csv')
+        df['embedding_path']=df.get('embedding_path',pd.Series(index=df.index,dtype=object)).fillna('failed')
+        df.groupby(['method','embedding_path']).attempt_ms.agg(mean='mean',median='median',p95=lambda x:x.quantile(.95),maximum='max',count='count').to_csv(out/'runtime_breakdown.csv')
     progress(out,'runtime',planned,len(ok),len(df)-len(ok),start,final=True)
 
 

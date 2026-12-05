@@ -75,22 +75,27 @@ def security(root,manifest,profile,out,seed,max_hosts=None):
     # Independent public assignment of the SAME method, no historical detector.
     perm=np.random.default_rng(seed+97531).permutation(len(profile.indices))
     alternate=Proposal(Profile(profile.indices[perm],profile.delta[perm],profile.down[perm],profile.up[perm],dict(profile.metadata))); planned=len(hosts)*5
-    completed=0
+    completed=0; failed=0
     for h in hosts:
         if deadline_reached(): break
         x=host_image(h['path']); w1,w2=ref['random1'],ref['random2']; b1,b2=to_bits(w1),to_bits(w2)
-        y1,_=m.embed(x,w1); y2,_=m.embed(x,w2); overwrite,_=m.embed(y1,w2); repeated,_=m.embed(y1,w1)
+        try:
+            y1,_=m.embed(x,w1); y2,_=m.embed(x,w2); overwrite,_=m.embed(y1,w2); repeated,_=m.embed(y1,w1)
+        except Exception as exc:
+            for label in ('public_unauthorized_embedding','overwrite','repeat_same','two_copy_collusion','wrong_public_profile'):
+                attacks.append(dict(method='proposal',host=h['id'],payload='random1/random2',track='security',case=label,task=label,status='failed',error=f'{type(exc).__name__}: {exc}'))
+            failed+=5; continue
         collusion=np.rint((y1.astype(float)+y2)/2).astype(np.uint8)
         threshold=thresholds.get(('proposal','clean','clean'),float('inf'))
         # Re-embedding by an independent party is a direct forgery construction
         # for a public embedder, not a cryptographic authentication guarantee.
         cases=[('public_unauthorized_embedding',y2,m),('overwrite',overwrite,m),('repeat_same',repeated,m),('two_copy_collusion',collusion,m),('wrong_public_profile',y1,alternate)]
         for label,img,detector in cases:
-            pred=to_bits(detector.extract(img)); s1=float(np.mean(pred==b1)); s2=float(np.mean(pred==b2)); attacks.append(dict(method='proposal',host=h['id'],payload='random1/random2',track='security',case=label,task=label,threshold=threshold,score=s1,wrong_score=s2,accepted=int(s1>threshold),wrong_accepted=int(s2>threshold),identified=None,psnr_host=psnr(x,img),psnr_marked=psnr(y1,img),threshold_resolvable=bool(np.isfinite(threshold)),threshold_scope='original_public_profile; descriptive only for mismatched profile'))
+            pred=to_bits(detector.extract(img)); s1=float(np.mean(pred==b1)); s2=float(np.mean(pred==b2)); attacks.append(dict(method='proposal',host=h['id'],payload='random1/random2',track='security',case=label,task=label,status='complete',threshold=threshold,score=s1,wrong_score=s2,accepted=int(s1>threshold),wrong_accepted=int(s2>threshold),identified=None,psnr_host=psnr(x,img),psnr_marked=psnr(y1,img),threshold_resolvable=bool(np.isfinite(threshold)),threshold_scope='original_public_profile; descriptive only for mismatched profile'))
             completed+=1
     a=pd.DataFrame(attacks); a.to_csv(out/'security_cases.csv',index=False)
-    if not a.empty: a.groupby(['method','track','case','task'])[['score','wrong_score','accepted','wrong_accepted','identified']].mean().reset_index().to_csv(out/'security_summary.csv',index=False)
-    progress(out,'security',planned,completed,0,start,final=True)
+    if not a.empty and {'score','wrong_score','accepted','wrong_accepted','identified'}.issubset(a.columns): a[a.get('status',pd.Series(index=a.index,dtype=object))!='failed'].groupby(['method','track','case','task'])[['score','wrong_score','accepted','wrong_accepted','identified']].mean().reset_index().to_csv(out/'security_summary.csv',index=False)
+    progress(out,'security',planned,completed,failed,start,final=True)
 
 
 def math_validation(root,manifest,profile,out,seed):
@@ -106,5 +111,5 @@ def math_validation(root,manifest,profile,out,seed):
     pd.DataFrame(profile.metadata.get('calibration_candidates',[])).to_json(out/'calibration_candidates.json',orient='records',indent=2)
     pd.DataFrame(profile.metadata.get('control_calibration_candidates',[])).to_json(out/'control_calibration_candidates.json',orient='records',indent=2)
     clean=p[p.track=='clean']
-    atomic_json(out/'math_certificate.json',{'bound_violations':int(p.bound_violation.sum()),'clean_exact_fraction':float(clean.clean_feasible.mean()) if len(clean) else None,'rgb_feasible_fraction':float(clean.distortion_feasible.mean()) if len(clean) else None,'continuous_feasible_fraction':float(clean.continuous_feasible.mean()) if len(clean) else None,'failed_proposal_cases':int(((df.method=='proposal')&(df.status!='complete')).sum()),'mean_integrated_vulnerability':float(clean.integrated_vulnerability.mean()) if len(clean) else None,'mean_geometric_margin':float(clean.geometric_mean_margin.mean()) if len(clean) else None,'scope':'Fixed-reference margin allocation followed by minimum-energy conic projection for fixed safe intervals; actual RGB budget audited; no joint margin/cone or global integer or actual BER optimality'})
+    atomic_json(out/'math_certificate.json',{'bound_violations':int(p.bound_violation.sum()),'clean_exact_fraction':float(clean.clean_feasible.mean()) if len(clean) else None,'rgb_feasible_fraction':float(clean.distortion_feasible.mean()) if len(clean) else None,'continuous_feasible_fraction':float(clean.continuous_feasible.mean()) if len(clean) else None,'failed_proposal_cases':int(((df.method=='proposal')&(df.status!='complete')).sum()),'mean_integrated_vulnerability':float(clean.integrated_vulnerability.mean()) if len(clean) else None,'mean_geometric_margin':float(clean.geometric_mean_margin.mean()) if len(clean) else None,'scope':'Conditional conic projection and bounded integer-budget repair; spectral energy in joint-refinement rows is realized achromatic energy (see spectral_energy_kind), not an ideal-target projection cost; actual RGB budget audited; no global integer or actual BER optimality'})
     progress(out,'mathematics',len(p),len(p),0,time.monotonic(),final=True)

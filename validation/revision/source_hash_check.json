@@ -1,0 +1,58 @@
+[
+  {
+    "method": "dc_dm",
+    "doi": "10.1109/18.923725",
+    "expected_sha256": "3f3b09c173f1d99a24da5c03dd5c7b126b218ed9a4364a989d18a258d0e31e17",
+    "actual_sha256": "3f3b09c173f1d99a24da5c03dd5c7b126b218ed9a4364a989d18a258d0e31e17",
+    "matched": true,
+    "native_reproduction_verified": false
+  },
+  {
+    "method": "hess_nha2023",
+    "doi": "10.1007/s10489-023-04903-y",
+    "expected_sha256": "7b76711734786cacf41a625cba3735f1ab71a3a746c20c063e34c83781e6eb51",
+    "actual_sha256": "7b76711734786cacf41a625cba3735f1ab71a3a746c20c063e34c83781e6eb51",
+    "matched": true,
+    "native_reproduction_verified": false
+  },
+  {
+    "method": "camd_qim2024",
+    "doi": "10.1109/TIFS.2023.3342612",
+    "expected_sha256": "5544f806d6656041ec195de6174fd50ac65e17bc4364d81607f1438d4283c9be",
+    "actual_sha256": "5544f806d6656041ec195de6174fd50ac65e17bc4364d81607f1438d4283c9be",
+    "matched": true,
+    "native_reproduction_verified": false
+  },
+  {
+    "method": "hahn_dm2026",
+    "doi": "10.1038/s41598-026-42088-9",
+    "expected_sha256": "aa49fe995acbdd42f64e230af833d05c61fa1bd68ad3fc316f1324a7857449b3",
+    "actual_sha256": "aa49fe995acbdd42f64e230af833d05c61fa1bd68ad3fc316f1324a7857449b3",
+    "matched": true,
+    "native_reproduction_verified": false
+  },
+  {
+    "method": "entropy_lqim2018",
+    "doi": "10.3390/e20120945",
+    "expected_sha256": "ad05795a973844403c8337a12ca48f9a1ffb3c28ffd2b4947271eb5500caa1d4",
+    "actual_sha256": "ad05795a973844403c8337a12ca48f9a1ffb3c28ffd2b4947271eb5500caa1d4",
+    "matched": true,
+    "native_reproduction_verified": false
+  },
+  {
+    "method": "interblock_dct2023",
+    "doi": "10.3390/electronics12194117",
+    "expected_sha256": "787bb401ece7b3f7bcef41480153c62aa97ce2ead63f75cfc595f8b081582a8d",
+    "actual_sha256": "787bb401ece7b3f7bcef41480153c62aa97ce2ead63f75cfc595f8b081582a8d",
+    "matched": true,
+    "native_reproduction_verified": false
+  },
+  {
+    "method": "hamidi_dft_dct2018",
+    "doi": "10.1007/s11042-018-5913-9",
+    "expected_sha256": "8b89ae66f681ce949bb87257557690bd4d13108254ed7d0e204cc49d2c0e3474",
+    "actual_sha256": "8b89ae66f681ce949bb87257557690bd4d13108254ed7d0e204cc49d2c0e3474",
+    "matched": true,
+    "native_reproduction_verified": false
+  }
+]

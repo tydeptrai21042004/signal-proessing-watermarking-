@@ -1,0 +1,258 @@
+[
+  {
+    "id": "bundled_Girl",
+    "dataset": "bundled",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/data/host/Girl.bmp",
+    "split": "test",
+    "sha256": "9c4926f1575c22892f8be360c0101225a2a95652edaf7c362b7c16178ca4db56",
+    "pixel_sha256": "96e8d2dfdcee90fcb115b2895c8e0741e1780b8c2305cd11023b239c3e7eae3c"
+  },
+  {
+    "id": "bundled_airplane",
+    "dataset": "bundled",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/data/host/airplane.bmp",
+    "split": "test",
+    "sha256": "dcf8f044801c0d9caca8e1c6a25510a5c1ddce261db72fffbf5d86d528a43add",
+    "pixel_sha256": "c9ca18e8a90f4c9d045fdb27e034bd7991a7576974920c9ff7ee16cd3cadbd6d"
+  },
+  {
+    "id": "bundled_athens",
+    "dataset": "bundled",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/data/host/athens.bmp",
+    "split": "test",
+    "sha256": "492c8a2f29bd1f19f4563d1b420ef455dba6e602a8dcdf00830eec922d326b76",
+    "pixel_sha256": "e366b6560c75f125fd4b069ea8fc0a91f61cd3120fa168a37497105e5d6f7974"
+  },
+  {
+    "id": "bundled_baboon",
+    "dataset": "bundled",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/data/host/baboon.bmp",
+    "split": "test",
+    "sha256": "aca7487f3d3907d480a76c657c8e1a36bf301db5765bf7e8c3d66d474d503875",
+    "pixel_sha256": "526f7c8cc1eea030e4417c189920223fb5b3e59317dbca2118f4832f72f97ef2"
+  },
+  {
+    "id": "bundled_butfly",
+    "dataset": "bundled",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/data/host/butfly.bmp",
+    "split": "test",
+    "sha256": "fe5abb1ea0b30c5bd00f89d9974db47529a1c439c0085c3207e1598c5ee2baba",
+    "pixel_sha256": "45b6f0e2d171e57c78fad21c7cebed3489c88a4a50aa5565c713ad6810816919"
+  },
+  {
+    "id": "bundled_house",
+    "dataset": "bundled",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/data/host/house.bmp",
+    "split": "test",
+    "sha256": "f1eb6bc979f5fa44471f2bc2fb2422ad8f8f57803d7d1cdd803dc01effbe25f1",
+    "pixel_sha256": "dff1bbf6bed2e78432ab6144a32f883931e2034c84ee43f0a554bd733b019162"
+  },
+  {
+    "id": "bundled_manhatan",
+    "dataset": "bundled",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/data/host/manhatan.bmp",
+    "split": "test",
+    "sha256": "62bccdb0b75516a80da82dade176701a59094b16d80e5c223510d0b3fc924950",
+    "pixel_sha256": "104b45035dae27cba08032e3f58958dcc2e52a4742870933e767fd4ff39159c5"
+  },
+  {
+    "id": "bundled_milkdrop",
+    "dataset": "bundled",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/data/host/milkdrop.bmp",
+    "split": "test",
+    "sha256": "b0a4c928836cdb116ea3bb23cd4d34141ebb2cfb87cbd487b20a7f984c0ff1ec",
+    "pixel_sha256": "fe342d2ced2367f4e855036acfd1278426a8942d6dd79013665b7ca51225280b"
+  },
+  {
+    "id": "bundled_pepper",
+    "dataset": "bundled",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/data/host/pepper.bmp",
+    "split": "test",
+    "sha256": "53d9c421dc1e5be18fa01bb18252fb8997663a1e340780e0cecd045240d6eafc",
+    "pixel_sha256": "a18d4e9adaa8677dbf9d454680ace6000767e81a349ddbebf988670d1623bb85"
+  },
+  {
+    "id": "bundled_safari",
+    "dataset": "bundled",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/data/host/safari.bmp",
+    "split": "test",
+    "sha256": "2e285d19c0a48dac8c266e7699eaacf1f074050ede8d371bf48942ba0ed79a75",
+    "pixel_sha256": "8701f73150a83abefd5773c028a13f8e3282932248fc03b812389221ee7ca7d0"
+  },
+  {
+    "id": "bundled_sailboat",
+    "dataset": "bundled",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/data/host/sailboat.bmp",
+    "split": "test",
+    "sha256": "441214b6f76a31234d21013e25f5c35dcc4181ddf71e8651631e64b146875503",
+    "pixel_sha256": "6417f8f8a8dc83e2e384f29ebf9f995f322fdebed79adcb9040a902e78f1892c"
+  },
+  {
+    "id": "bundled_tiffany",
+    "dataset": "bundled",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/data/host/tiffany.bmp",
+    "split": "test",
+    "sha256": "a36ceb8bc5d2b3f92911ea3d363e594e52ffc6b1397edfae3f1a1559ecd0d831",
+    "pixel_sha256": "10e0777a8e53118ef8a7d61ddfb6e76128524aa7d033523120453badee8ffa3d"
+  },
+  {
+    "id": "div2k_0803",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0803.png",
+    "split": "test",
+    "sha256": "4b0148a9a1ff877ad9f76e65736a50cc36e10822b5d8ccd2abb2988ff4e1782b",
+    "pixel_sha256": "6ae19a082550c8512db746f5dea4ec4a266c9c6ac3b0d266e3efa44b20fc5775"
+  },
+  {
+    "id": "div2k_0826",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0826.png",
+    "split": "test",
+    "sha256": "b0f675a14e8fe9f2ec0b705bee98d75f8a22478eafdc1a0a0afc0f820bc5ab4d",
+    "pixel_sha256": "2376a164fb94ae477645a87b2535f910af2ccbbdc2fedc24129ee44a7a6f7a85"
+  },
+  {
+    "id": "div2k_0825",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0825.png",
+    "split": "test",
+    "sha256": "0db87d6f7d6cf3a12fc384d8232c337fe0f509f2518845166c1033e22169115d",
+    "pixel_sha256": "1337a535d05f79cfa7401cb38a85b89c57da37ce27702aa3334f74b383b37416"
+  },
+  {
+    "id": "div2k_0853",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0853.png",
+    "split": "test",
+    "sha256": "854189ea5c2a325324500c6cf7168e0b78d30b09606eb5a59f938a5ae69139fe",
+    "pixel_sha256": "0e5b017288094826676dbf4acafd81ad1aeede4538e04d933aa1bfbfd0228ee9"
+  },
+  {
+    "id": "div2k_0882",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0882.png",
+    "split": "test",
+    "sha256": "573345fb42061a43fe8f1c0b3b9faf57cdd77189782a4d89b78c31e421f19115",
+    "pixel_sha256": "045cd6d83f67df02898bd74b7819437cd300f2d2f6cebccdaee57f3b524e0d28"
+  },
+  {
+    "id": "div2k_0900",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0900.png",
+    "split": "test",
+    "sha256": "06717f2a8f5d21fcec9a9229a7ecaab44dec0343406a59464382f5c4fdea3023",
+    "pixel_sha256": "bb9915d41d9a3d544b3204e425628e10d2e81283fb834c520afecd7e4d88b9eb"
+  },
+  {
+    "id": "div2k_0852",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0852.png",
+    "split": "test",
+    "sha256": "47f4db4100055a954606d789dfe183612ea7e196a06b2e7bc4bd39c3522628ee",
+    "pixel_sha256": "2a1e31b8eefb781e71e22cb72f3ddb290d260208526f377377cedd554ef533a2"
+  },
+  {
+    "id": "div2k_0862",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0862.png",
+    "split": "test",
+    "sha256": "31a02d7392ee9dadd4b8a2c1b5b9d670943135d0d40e85d4178ab77923c75548",
+    "pixel_sha256": "d71f3c2beca8825ddaecc388086a93ac676b91a45d3f2ab9089354ddd43e55ea"
+  },
+  {
+    "id": "div2k_0805",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0805.png",
+    "split": "test",
+    "sha256": "e28d56feee10c2e2663f347dda574fff736894dba37341d37b91bac2ecd863b2",
+    "pixel_sha256": "4383bc674867ed3746368d0198d9f9861f35f2e061c3b0dfce1cd4bbfbaa602d"
+  },
+  {
+    "id": "div2k_0898",
+    "dataset": "div2k",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/div2k/0898.png",
+    "split": "test",
+    "sha256": "4cd6696b8e59615ceacff729181dd9b0cc5ea936ea9a57e089bb1fe4fe87c347",
+    "pixel_sha256": "1165e92eebf87af326f9ec83d450e7eb81df75c5d39658f9cc7f6a315b578668"
+  },
+  {
+    "id": "coco_000000512476",
+    "dataset": "coco",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/coco/000000512476.jpg",
+    "split": "test",
+    "sha256": "c181dfaab15dc60f5e97728e74eb94287024aa365adf41d877fddc69abf994da",
+    "pixel_sha256": "4d2da8596b0130fb8b83a59d45e0a4e56b1eca2ecd175a0d5bdbeaafc4de6935"
+  },
+  {
+    "id": "coco_000000027982",
+    "dataset": "coco",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/coco/000000027982.jpg",
+    "split": "test",
+    "sha256": "ef3fd6c41531be0ac195cf5efa67c803ca8630c066ef5c046d802ff8ea4ba440",
+    "pixel_sha256": "c6a1095c1dee1d359e5dcbedc2185a285445eafb49a6bc7ae43971d5353c0f86"
+  },
+  {
+    "id": "coco_000000323571",
+    "dataset": "coco",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/coco/000000323571.jpg",
+    "split": "test",
+    "sha256": "68c5546797645a48dbaa2e80d7bbf08cead6ca1e0a5536e721d185ae76a05bd1",
+    "pixel_sha256": "0d78b1a8b197a975816d33352a0cfc98bf4eccf91bd6c4221e21963f88ba9552"
+  },
+  {
+    "id": "coco_000000348045",
+    "dataset": "coco",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/coco/000000348045.jpg",
+    "split": "test",
+    "sha256": "2bf52dc1bc3ddeaaf84b2f926bcae30d72569afee82ea5e88d536321d66e9428",
+    "pixel_sha256": "b9ed0718a5a68186424e6861449f2d979c5fe853d7794be554c01558795aec47"
+  },
+  {
+    "id": "coco_000000442661",
+    "dataset": "coco",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/coco/000000442661.jpg",
+    "split": "test",
+    "sha256": "02e397c29accdc8194f807ad4d1ce6f2f02a0ce658814f1e883d7af1621c6b22",
+    "pixel_sha256": "7d384d32143efdd2443cebd3f4871a965a4b46f0e96eca2cefaf1a0763985dea"
+  },
+  {
+    "id": "coco_000000355257",
+    "dataset": "coco",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/coco/000000355257.jpg",
+    "split": "test",
+    "sha256": "58332692b23cfa5ae5a42abe2b5b3086a46f8e037b501a4fdb5d17e5413206a8",
+    "pixel_sha256": "21a7fe00c35095012cd47998d1bda6ed244d9d2f85a9ba99a79a0757999c4f8c"
+  },
+  {
+    "id": "coco_000000187271",
+    "dataset": "coco",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/coco/000000187271.jpg",
+    "split": "test",
+    "sha256": "49beacd53c1e6f7b9bd1c582f0ea3c56a7c5d2fcf2117512f0aecb5db4570828",
+    "pixel_sha256": "5111cbcc1542c252962500d19185dffd894859df31de0d7a4e3d6f4c8dc87172"
+  },
+  {
+    "id": "coco_000000051598",
+    "dataset": "coco",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/coco/000000051598.jpg",
+    "split": "test",
+    "sha256": "d727cfdbd87883caabe464636cebdac19c89cae7d948d19c1f86f4230edfcdbf",
+    "pixel_sha256": "0f3d8691ea4705b0bed52b31f05c8124e8c5aecd5fecb8ae6f8e1eb566e9d056"
+  },
+  {
+    "id": "coco_000000259830",
+    "dataset": "coco",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/coco/000000259830.jpg",
+    "split": "test",
+    "sha256": "6651f780761ad511ba3400e45a8a4e909439aec71227f1faac81211632f31d1a",
+    "pixel_sha256": "d0a1059432d930a89bd2c1ce1d2485ebab6df222c0aebac3b277c57459853bc3"
+  },
+  {
+    "id": "coco_000000134722",
+    "dataset": "coco",
+    "path": "/kaggle/working/watermarking_4cfdaa7ea5af/benchmark_data_fast/coco/000000134722.jpg",
+    "split": "test",
+    "sha256": "bd2e7cbc6a32b8e28bfb18b00d2d3bbd439ba5f5ad676b4af068380047c69f69",
+    "pixel_sha256": "eef67a8c5fc2df103638d968602a6449947ff5b49abfd34a7da8c743d79ee9d0"
+  }
+]

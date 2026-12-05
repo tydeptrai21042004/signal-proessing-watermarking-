@@ -1,0 +1,12 @@
+test_bandwise_invariance_and_budget (test_fourier_proposal.FourierTests.test_bandwise_invariance_and_budget) ... ok
+test_energy_and_clean_roundtrip (test_fourier_proposal.FourierTests.test_energy_and_clean_roundtrip) ... ok
+test_fused_synthesis_equality (test_fourier_proposal.FourierTests.test_fused_synthesis_equality) ... ok
+test_heterogeneous_projection (test_fourier_proposal.FourierTests.test_heterogeneous_projection) ... ok
+test_integer_realization (test_fourier_proposal.FourierTests.test_integer_realization) ... ok
+test_reference_chart_invariance (test_fourier_proposal.FourierTests.test_reference_chart_invariance) ... ok
+test_weighted_frontier (test_fourier_proposal.FourierTests.test_weighted_frontier) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.841s
+
+OK

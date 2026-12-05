@@ -23,7 +23,7 @@ NEW_BASELINES=FAST_METHODS[1:]
 NULL_COMPATIBLE={'proposal','dc_dm','hahn_dm2026','interblock_dct2023','hamidi_dft_dct2018'}
 
 def profile_identity(p):
-    return {'indices':p.indices.tolist(),'delta':p.delta.tolist(),'down':p.down.tolist(),'up':p.up.tolist(),'chart':p.metadata.get('chart','global'),'band_units':p.metadata.get('band_units'),'objective':p.metadata.get('objective','fixed'),'budget_fraction':p.metadata.get('budget_fraction'),'target_psnr':p.metadata.get('target_psnr'),'projection_geometry':p.metadata['projection_geometry'],'integer_correction':p.metadata.get('integer_correction',False),'baseline_parameters':p.metadata.get('baseline_parameters',{})}
+    return {'indices':p.indices.tolist(),'delta':p.delta.tolist(),'down':p.down.tolist(),'up':p.up.tolist(),'chart':p.metadata.get('chart','global'),'band_units':p.metadata.get('band_units'),'objective':p.metadata.get('objective','fixed'),'budget_fraction':p.metadata.get('budget_fraction'),'target_psnr':p.metadata.get('target_psnr'),'projection_geometry':p.metadata['projection_geometry'],'integer_correction':p.metadata.get('integer_correction',False),'direct_repair':p.metadata.get('direct_repair',True),'joint_feasibility':p.metadata.get('joint_feasibility',True),'baseline_parameters':p.metadata.get('baseline_parameters',{})}
 
 def stable(x): return hashlib.sha256(json.dumps(x,sort_keys=True,default=str).encode()).hexdigest()
 
@@ -125,9 +125,10 @@ def _init_worker(profile,ids,variants):
     if any(isinstance(m,Proposal) for m in _WORKER['methods'].values()):
         from .proposal import integer_realization,rgb_sse
         from .conic import cone
+        from .integer_projection import budget_realization
         cone(np.ones(2),np.ones(2),np.zeros(2),np.ones(2)*2,1.)
         from .optimization import optimal_log_margins,optimal_quadratic_margins
-        z=np.zeros((1,1,3),np.uint8); integer_realization(z,np.zeros((1,1),np.float64)); rgb_sse(z,z)
+        z=np.zeros((1,1,3),np.uint8); integer_realization(z,np.zeros((1,1),np.float64)); rgb_sse(z,z); budget_realization(z,np.zeros((1,1),np.float64),1.)
         optimal_log_margins(np.array([-1.,1.]),np.ones(2),2.,4.); optimal_quadratic_margins(np.array([-1.,1.]),np.ones(2),2.,4.)
     Finalize(_WORKER['engine'],_WORKER['engine'].__exit__,args=(None,None,None),exitpriority=10)
 
@@ -175,7 +176,7 @@ def _evaluate_task(task):
                 from .optimization import energy_budget
                 md=method.profile.metadata
                 continuous_budget=audit['effective_continuous_budget'] if md.get('objective','fixed')!='fixed' else None
-                row.update(diag,**audit,certification_ms=cert_ms,continuous_budget=continuous_budget,continuous_feasible=None if continuous_budget is None else int(spectral_sse<=audit['effective_continuous_budget']+1e-6),synthesis_clipped=clipped,clean_feasible=int(np.array_equal(method.decode_coordinates(target+syn),wm)),target_psnr=method.profile.metadata.get('target_psnr'),distortion_feasible=int(clean_psnr>=method.profile.metadata.get('target_psnr',0)),ideal_spectral_sse=spectral_sse,actual_clean_rgb_sse=float(mse(host,marked)*host.size),synthesis_coordinate_sse=float(2*np.sum(syn**2)))
+                row.update(diag,**audit,certification_ms=cert_ms,continuous_budget=continuous_budget,continuous_feasible=None if continuous_budget is None else int(spectral_sse<=audit['effective_continuous_budget']+1e-6),synthesis_clipped=clipped,clean_feasible=int(np.array_equal(method.decode_coordinates(target+syn),wm)),target_psnr=method.profile.metadata.get('target_psnr'),distortion_feasible=int(clean_psnr>=method.profile.metadata.get('target_psnr',0)),spectral_energy_kind='realized_achromatic' if audit.get('joint_feasibility') else 'continuous_target',ideal_spectral_sse=spectral_sse,actual_clean_rgb_sse=float(mse(host,marked)*host.size),synthesis_coordinate_sse=float(2*np.sum(syn**2)))
                 if t=='clean':
                     margin=np.minimum(target-centres+method.profile.delta/2,centres+method.profile.delta/2-target)/(method.profile.delta/2)
                     row.update({f'vulnerable_{i:02d}':float(np.mean(margin<=i/10)) for i in range(1,11)})
@@ -370,5 +371,5 @@ def run_detection(root,manifest,profile,out,ids,seed=42,case_limit=None,workers=
         merged=positives.merge(dt,on=['method','track','case','payload'],how='left'); merged['outcome_satisfied']=np.where(merged.outcome=='recover',merged.recovery,np.where(merged.target_resolvable==True,(merged.bit_accuracy>merged.threshold).astype(float),np.nan)); merged[['id','method','track','case','payload','outcome','outcome_satisfied']].to_csv(report_dir/'outcome_results.csv',index=False)
 
 def ablations(profile):
-    names={'fixed_reference':'A01_fixed_reference','radial_reference':'A02_radial_reference','point_coset':'A03_point_coset','guarded_qim':'A04_guarded_qim','single_attack_calibration':'A05_single_attack_calibration'}
+    names={'fixed_reference':'A01_fixed_reference','radial_reference':'A02_radial_reference','point_coset':'A03_point_coset','guarded_qim':'A04_guarded_qim','single_attack_calibration':'A05_single_attack_calibration','integer_repair_disabled':'A06_integer_repair_disabled','free_frequency_disabled':'A07_free_frequency_disabled'}
     return {'proposal':Proposal(profile),**{names[k]:Proposal(Profile(**v)) for k,v in profile.metadata['ablation_profiles'].items()}}

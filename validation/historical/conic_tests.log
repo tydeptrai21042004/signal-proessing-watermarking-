@@ -1,0 +1,8 @@
+test_a2_exact_quantization (test_conic_projection.ConicTests.test_a2_exact_quantization) ... ok
+test_cone_against_independent_qp (test_conic_projection.ConicTests.test_cone_against_independent_qp) ... ok
+test_one_publication_per_baseline (test_conic_projection.ConicTests.test_one_publication_per_baseline) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 2.521s
+
+OK
