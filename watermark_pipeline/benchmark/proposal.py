@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 import json
+import os
 import numpy as np
 from scipy.fft import rfft2, irfft2
 from .attacks import normalize, normal60, apply_normal
@@ -182,6 +183,12 @@ def rgb_sse(host,marked):
 class InfeasibleEmbedding(ValueError):
     """Embedding could not satisfy the declared budget."""
 
+def gate_policy():
+    """Strict certification is default; relaxed mode measures uncertified outputs."""
+    policy=os.environ.get('PSSP_GATE_POLICY','strict').lower()
+    if policy not in ('strict','relaxed'): raise ValueError('Invalid PSSP_GATE_POLICY')
+    return policy
+
 class Proposal:
     name='Proposed method'; method_id='proposal'; is_blind=True
     def __init__(self,profile): self.profile=profile
@@ -205,6 +212,109 @@ class Proposal:
         if not feasible: raise InfeasibleEmbedding('Positive-margin continuous budget infeasible')
         return project(z,b,d,guard,guard)
     def _embed(self,host,watermark):
+        self.last_audit={}
+        try:
+            result=self._embed_strict(host,watermark)
+        except InfeasibleEmbedding as exc:
+            if gate_policy()!='relaxed': raise
+            result=self._embed_relaxed(host,watermark,str(exc))
+        self.last_audit.setdefault('gate_policy',gate_policy())
+        self.last_audit.setdefault('relaxed_fallback',False)
+        marked=result[0]; bits=(np.asarray(watermark).reshape(-1)>0).astype(np.uint8)
+        errors=int(np.count_nonzero(parity(self.observe(marked),self.profile.delta)!=bits))
+        sse=rgb_sse(normalize(host),marked)
+        db=self.profile.metadata.get('target_psnr')
+        self.last_audit.update(image_generated=True,clean_exact=(errors==0),
+            actual_clean_errors=errors,actual_clean_ber=errors/L,
+            actual_rgb_sse=int(sse),requested_psnr_met=None if db is None else bool(sse<=energy_budget(db)))
+        return result
+
+    def _embed_relaxed(self,host,watermark,reason):
+        """Produce a real, measurable candidate; never fabricate certification.
+
+        Preserve the public decoder, carrier bank, and projection geometry.
+        Prefer exact clean extraction, then budget feasibility and low distortion.
+        No disabled repair component is re-enabled for an ablation.
+        """
+        p=self.profile; host=normalize(host); bits=(np.asarray(watermark).reshape(-1)>0).astype(np.uint8)
+        if bits.size!=L: raise ValueError('4096 bits required')
+        s=spectrum(host); ix=p._index_tuple; val=s[ix]; mag=np.abs(val); a=scales(s,p); z=mag/a
+        phase=np.divide(val,mag,out=np.ones_like(val),where=mag>0)
+        adaptive=p.metadata.get('objective','fixed')!='fixed'
+        hard=energy_budget(p.metadata['target_psnr']) if adaptive else None
+        budget=hard*float(p.metadata['budget_fraction']) if adaptive else None
+        geometry=p.metadata['projection_geometry']; best=None
+        # Prescribed guards remain unchanged, including point-coset ablations.
+        prescribed=p.metadata.get('objective','fixed') in ('fixed','prescribed_margin')
+        guards=[(p.down,p.up)] if prescribed else [(p.delta*f,p.delta*f) for f in (.25,.375,.5,.125,.0625,.015625)]
+        for down,up in guards:
+            if deadline_reached(): raise TimeoutError('Relaxed embedding deadline')
+            target=project(z,bits,p.delta,down,up)
+            if not np.array_equal(parity(target,p.delta),bits): raise ArithmeticError('Relaxed target parity mismatch')
+            fixed_energy=float(np.dot(2*a*a,(target-z)**2)); energy=fixed_energy
+            ds=np.zeros_like(s); ds[ix]=(a*target-mag)*phase
+            effective_geometry=geometry
+            if geometry!='fixed' and np.all(raw_bands(s)/p._band_units>1e-10):
+                energy=0.; target=target.copy()
+                for g,ri in enumerate(_BAND_REFS):
+                    q=p._carrier_groups[g]; ref=s[ri]; r=np.abs(ref)
+                    if not len(q): continue
+                    x,y,zz,_,cost=band_projection(mag[q],r,target[q],p.delta[q],a[q[0]],p._band_units[g],geometry)
+                    ds[ix[0][q],ix[1][q]]=(x-mag[q])*phase[q]
+                    ds[ri]=(y-r)*np.divide(ref,r,out=np.ones_like(ref),where=r>0)
+                    target[q]=zz; energy+=cost
+            elif geometry!='fixed':
+                effective_geometry='fixed_degenerate_reference'
+            if not np.array_equal(parity(target,p.delta),bits): raise ArithmeticError('Relaxed projection parity mismatch')
+            field=irfft2(ds,s=(512,512),norm='ortho',workers=1)
+            ratio=min(1.,np.sqrt(hard/max(energy,1e-12))) if adaptive else 1.
+            for scale in sorted(set([1.,ratio,.85*ratio,.65*ratio]),reverse=True):
+                marked,clipped=integer_realization(host,field*scale)
+                sse=rgb_sse(host,marked); errors=int(np.count_nonzero(parity(self.observe(marked),p.delta)!=bits))
+                exact_errors=int(np.count_nonzero(parity(self.observe_exact(marked),p.delta)!=bits))
+                feasible=hard is None or sse<=hard
+                # Exact clean recovery first; prefer meeting the RGB budget among exact candidates.
+                # A partially recovered payload remains explicitly uncertified.
+                score=(errors!=0, errors, exact_errors, not feasible, sse)
+                audit=dict(effective_continuous_budget=budget,effective_budget_fraction=p.metadata.get('budget_fraction') if adaptive else None,reserve_retries=0,initial_clean_errors=errors,realized_clean_errors=errors,exact_decoder_errors=exact_errors,correction_attempts=0,accepted_corrections=0,fixed_reference_sse=fixed_energy,projection_energy_saved=fixed_energy-energy,projection_geometry=geometry,relaxed_effective_geometry=effective_geometry,integer_certified=bool(adaptive and feasible and errors==0 and exact_errors==0),direct_repair=False,joint_feasibility=False,gate_policy='relaxed',relaxed_fallback=True,strict_rejection_reason=reason,relaxed_scale=float(scale),rgb_budget_met=bool(feasible),continuous_budget_met=bool(budget is None or energy<=budget+1e-6))
+                if best is None or score<best[0]: best=(score,marked,target,clipped,energy,audit)
+        _,marked,target,clipped,energy,self.last_audit=best
+        # In relaxed mode only, perform bounded residual correction without the
+        # hard RGB cutoff. Do not re-enable a disabled ablation component.
+        initial_errors=self.last_audit['realized_clean_errors']
+        if initial_errors and p.metadata.get('integer_correction',False):
+            for j in range(12):
+                if deadline_reached(): break
+                current=spectrum(marked); cv=current[ix]; cm=np.abs(cv); ca=scales(current,p)
+                observed=self.observe(marked); bad=parity(observed,p.delta)!=bits
+                if not np.any(bad): break
+                # Use the original prescribed interval when applicable; otherwise
+                # use the centre to protect corrected bits against rounding.
+                gdown,gup=(p.down,p.up) if prescribed else (p.delta*.5,p.delta*.5)
+                ct=project(cm/ca,bits,p.delta,gdown,gup)
+                cp=np.divide(cv,cm,out=np.ones_like(cv),where=cm>0)
+                correction=np.zeros_like(s); correction[ix]=np.where(bad,(ca*ct-cm)*cp,0.)
+                step=irfft2(correction,s=(512,512),norm='ortho',workers=1)
+                field=(marked.sum(axis=2,dtype=np.uint16).astype(float)-host.sum(axis=2,dtype=np.uint16).astype(float))/ROOT3
+                self.last_audit['correction_attempts']+=1
+                candidates=[]
+                for gain in (1.,1.5,2.):
+                    candidate,cc=integer_realization(host,field+gain*step)
+                    err=int(np.count_nonzero(parity(self.observe(candidate),p.delta)!=bits))
+                    exact=int(np.count_nonzero(parity(self.observe_exact(candidate),p.delta)!=bits))
+                    csse=rgb_sse(host,candidate)
+                    candidates.append((err,exact,csse,candidate,cc))
+                err,exact,csse,candidate,cc=min(candidates,key=lambda x:x[:3])
+                if err>=self.last_audit['realized_clean_errors']: break
+                marked,clipped=candidate,cc
+                self.last_audit.update(realized_clean_errors=err,exact_decoder_errors=exact,
+                    rgb_budget_met=bool(hard is None or csse<=hard),
+                    accepted_corrections=self.last_audit['accepted_corrections']+1,
+                    integer_certified=bool(adaptive and csse<=hard and err==0 and exact==0))
+        self.last_audit['initial_clean_errors']=initial_errors
+        return marked,target,clipped,energy
+
+    def _embed_strict(self,host,watermark):
         p=self.profile; host=normalize(host); bits=(np.asarray(watermark).reshape(-1)>0).astype(np.uint8)
         if bits.size!=L: raise ValueError('4096 bits required')
         s=spectrum(host); ix=p._index_tuple; val=s[ix]; mag=np.abs(val); a=scales(s,p); z=mag/a
@@ -286,7 +396,7 @@ class Proposal:
             result=None
             if np.all(raw_bands(s)/p._band_units>1e-10):
                 result=repair(self,host,s,bits,hard)
-            if result is None and p.metadata.get('joint_feasibility',True):
+            if result is None and p.metadata.get('joint_feasibility',True) and gate_policy()=='strict':
                 from .joint_feasibility import repair as joint_repair
                 result=joint_repair(self,host,s,bits,hard)
             if result is not None:
@@ -365,6 +475,7 @@ def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=N
             try: y,t,clip,e=m._embed(x,wm)
             except InfeasibleEmbedding:
                 failures+=1; continue
+            if m.last_audit.get('relaxed_fallback') and not m.last_audit.get('integer_certified'): failures+=1
             sse=float(np.sum((x.astype(float)-y)**2)); clean=float(np.mean(m.extract(y)!=wm))
             n=float(np.mean([np.mean(m.extract(apply_normal(y,c,seed+j))!=wm) for c in normal])); o=float(np.mean([np.mean(m.extract(engine.apply(y,c)[0])!=wm) for c in workflows]))
             records.append((sse,clean,n,o,clip,e,m.last_audit['effective_continuous_budget']))

@@ -39,7 +39,8 @@ def environment():
     for name in ['numpy','scipy','Pillow','scikit-image','opencv-python-headless','pandas','numba','playwright','PyMuPDF','scikit-learn','PyWavelets']:
         try: packages[name]=md.version(name)
         except md.PackageNotFoundError: packages[name]=None
-    return {'python':platform.python_version(),'platform':platform.platform(),'packages':packages,'jpeg':features.version_codec('jpg'),'jpeg2000':features.version_codec('jpg_2000'),'webp':features.version_module('webp')}
+    from .proposal import gate_policy
+    return {'gate_policy':gate_policy(),'python':platform.python_version(),'platform':platform.platform(),'packages':packages,'jpeg':features.version_codec('jpg'),'jpeg2000':features.version_codec('jpg_2000'),'webp':features.version_module('webp')}
 
 def make_baseline(mid,params=None):
     from .literature_baselines import EntropyLQIM,InterblockDCT,HamidiDFTDCT
@@ -180,7 +181,8 @@ def _evaluate_task(task):
                 if t=='clean':
                     margin=np.minimum(target-centres+method.profile.delta/2,centres+method.profile.delta/2-target)/(method.profile.delta/2)
                     row.update({f'vulnerable_{i:02d}':float(np.mean(margin<=i/10)) for i in range(1,11)})
-                if b>min(row['ber_bound'],row['log_ber_bound'])+1e-12: raise AssertionError('Theoretical bound violated')
+                row['bound_violation']=int(b>min(row['ber_bound'],row['log_ber_bound'])+1e-12)
+                if row['bound_violation'] and audit.get('gate_policy')!='relaxed': raise AssertionError('Theoretical bound violated')
         except Exception as e: row.update(status='failed',error=f'{type(e).__name__}: {e}')
         rows.append(row)
     return rows
@@ -238,7 +240,7 @@ def report(store,config_id=None):
     if coverage.empty: coverage=frame.groupby(keys).status.agg(expected='size',complete=lambda x:(x=='complete').sum()).reset_index(); coverage.to_csv(out/'coverage.csv',index=False)
     if good.empty:
         summary=coverage.copy(); summary['ber']=np.nan; summary['coverage_rate']=summary.complete/summary.expected; summary['ber_failure_as_one']=np.where(summary.failed>0,1.,np.nan); summary.to_csv(out/'summary.csv',index=False); return
-    metrics=[c for c in ['ber','nc','ncc','psnr','ssim','mse','clean_psnr','clean_ssim','embed_ms','extract_ms','recovery','exact_recovery','ber_bound','uniform_ber_bound','clean_feasible','distortion_feasible','initial_clean_errors','realized_clean_errors','accepted_corrections','integer_certified'] if c in good]
+    metrics=[c for c in ['ber','nc','ncc','psnr','ssim','mse','clean_psnr','clean_ssim','embed_ms','extract_ms','recovery','exact_recovery','ber_bound','uniform_ber_bound','clean_feasible','distortion_feasible','initial_clean_errors','realized_clean_errors','accepted_corrections','integer_certified','relaxed_fallback','bound_violation'] if c in good]
     summary=coverage.merge(good.groupby(keys)[metrics].mean().reset_index(),on=keys,how='left'); summary['coverage_rate']=summary.complete/summary.expected
     summary['ber_failure_as_one']=np.where(summary.complete+summary.failed>0,(summary.ber.fillna(0)*summary.complete+summary.failed)/np.maximum(1,summary.complete+summary.failed),np.nan)
     summary.to_csv(out/'summary.csv',index=False)

@@ -44,3 +44,34 @@ def budget_realization(host,field,budget):
         if ey<=budget:hi=mid;best=y;e=ey;c=cy
         else:lo=mid
     return best,e,c
+
+@njit(cache=True)
+def refill_budget(host, field, marked, energy, budget):
+    """Greedy feasible refinement of priced rounding; not a global optimum.
+
+    Consider the next integer sum increment at every pixel, in order of
+    squared-error improvement per additional unit of RGB SSE.
+    """
+    h,w,_=host.shape
+    if energy>=budget: return marked,energy
+    scores=np.zeros(h*w,np.float64)
+    for i in range(h):
+        for j in range(w):
+            u=np.sqrt(3.)*field[i,j]; sign=1 if u>=0 else -1; u=abs(u)
+            s=abs(int(marked[i,j,0])+int(marked[i,j,1])+int(marked[i,j,2])-int(host[i,j,0])-int(host[i,j,1])-int(host[i,j,2]))
+            c0=255-int(host[i,j,0]) if sign>0 else int(host[i,j,0]); c1=255-int(host[i,j,1]) if sign>0 else int(host[i,j,1]); c2=255-int(host[i,j,2]) if sign>0 else int(host[i,j,2])
+            gain=2*u-2*s-1
+            if gain>0 and s<c0+c1+c2:
+                extra=cost(s+1,c0,c1,c2)-cost(s,c0,c1,c2)
+                if extra<=budget-energy: scores[i*w+j]=gain/extra
+    for k in np.argsort(scores)[::-1]:
+        if scores[k]<=0 or energy>=budget: break
+        i=k//w;j=k%w;sign=1 if field[i,j]>=0 else -1
+        s=abs(int(marked[i,j,0])+int(marked[i,j,1])+int(marked[i,j,2])-int(host[i,j,0])-int(host[i,j,1])-int(host[i,j,2]))
+        c0=255-int(host[i,j,0]) if sign>0 else int(host[i,j,0]); c1=255-int(host[i,j,1]) if sign>0 else int(host[i,j,1]); c2=255-int(host[i,j,2]) if sign>0 else int(host[i,j,2])
+        extra=cost(s+1,c0,c1,c2)-cost(s,c0,c1,c2)
+        if extra>budget-energy: continue
+        d0,d1,d2=allocation(s+1,c0,c1,c2)
+        marked[i,j,0]=int(host[i,j,0])+sign*d0;marked[i,j,1]=int(host[i,j,1])+sign*d1;marked[i,j,2]=int(host[i,j,2])+sign*d2
+        energy+=extra
+    return marked,energy

@@ -44,7 +44,8 @@ def main():
     for r in dev:
         if sha(r['path'])!=r['sha256']: raise SystemExit('Development image changed')
     from watermark_pipeline.benchmark.runner import code_hash
-    signature=stable([[(r['id'],r['sha256']) for r in dev],args.seed,code_hash()])
+    from watermark_pipeline.benchmark.proposal import gate_policy
+    signature=stable([[(r['id'],r['sha256']) for r in dev],args.seed,code_hash(),gate_policy()])
     if args.track=='calibrate' or not profile_file.exists():
         from watermark_pipeline.benchmark.baseline_calibration import tune,MAIN_TARGET
         dev_images=[host_image(r['path']) for r in dev]

@@ -34,10 +34,10 @@ def audit_results(out):
             n=sum(int(r['expected']) for r in q); done=sum(int(r['complete']) for r in q); fail=sum(int(r['failed']) for r in q)
             check(f'main:{method}:{track}',n==expected and done+fail==expected,f'{done} successful, {fail} failed, {n} planned; expected {expected}')
     q=[r for r in rows if r['method']=='proposal' and r['track']=='clean']
-    check('proposal_all_embeddings_succeeded',sum(int(r['complete']) for r in q)==64 and sum(int(r['failed']) for r in q)==0,'Require all 64 planned clean embeddings, not just terminal rows')
+    check('proposal_all_embeddings_succeeded',sum(int(r['complete']) for r in q)==64 and sum(int(r['failed']) for r in q)==0 and read('math_certificate.json').get('clean_exact_fraction')==1 and read('math_certificate.json').get('rgb_feasible_fraction')==1,'Require all 64 clean embeddings to meet both quality criteria')
     regression=out/'embedding_regression.csv'
     rr=list(csv.DictReader(regression.open())) if regression.is_file() else []
-    check('six_known_failed_cases_repaired',len(rr)==6 and all(r.get('status')=='complete' for r in rr),'Historical failures are regression cases, not independent test data')
+    check('six_known_failed_cases_repaired',len(rr)==6 and all(r.get('status')=='complete' and float(r.get('ber',1))==0 and float(r.get('rgb_sse',488362))<=488361 for r in rr),'Historical failures are regression cases, not independent test data')
     hist=out/'historical_embedding_regression.csv'
     hr=list(csv.DictReader(hist.open())) if hist.is_file() else []
     check('all_64_historical_embeddings_certified',len(hr)==64 and len({(r.get('host'),r.get('payload')) for r in hr})==64 and all(r.get('status')=='complete' and float(r.get('ber',1))==0 and float(r.get('rgb_sse',488362))<=488361 for r in hr),'Frozen historical profile, exact host hashes, PNG round-trip; no universal guarantee')

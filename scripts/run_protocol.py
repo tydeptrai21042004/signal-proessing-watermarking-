@@ -49,7 +49,8 @@ def orchestrate(args):
     download=fast or args.download
     env={**os.environ,'PSSP_FAST':'1','PSSP_NUM_THREADS':'1','PYTHONUNBUFFERED':'1','MPLBACKEND':'Agg'}
     base=[sys.executable,str(script),'--mode','full','--data-dir',str(data),'--output',str(out),'--seed',str(args.seed),'--workers',str(workers),'--dev-per-source',str(dev),'--test-per-source',str(test),'--negative-hosts',str(negatives),'--resume']
-    config={'code_sha256':code_hash(),'mode':args.mode,'seed':args.seed,'workers':workers,'dev_per_source':dev,'test_per_source':test,'negative_hosts':negatives,'methods':methods,'normal_conditions':60,'operational_conditions':24,'diagnostic_host_limit':12 if fast else hosts,'ablation_host_limit':8 if fast else hosts,'sensitivity_dev_limit':12 if fast else hosts,'sensitivity_conditions':sorted(SENSITIVITY_IDS),'detection_conditions':sorted(DETECTION_IDS),'matched_targets':[46,48,50,52],'matched_host_limit':12 if fast else hosts,'security_host_limit':8 if fast else hosts,'download':download}
+    from watermark_pipeline.benchmark.proposal import gate_policy
+    config={'gate_policy':gate_policy(),'code_sha256':code_hash(),'mode':args.mode,'seed':args.seed,'workers':workers,'dev_per_source':dev,'test_per_source':test,'negative_hosts':negatives,'methods':methods,'normal_conditions':60,'operational_conditions':24,'diagnostic_host_limit':12 if fast else hosts,'ablation_host_limit':8 if fast else hosts,'sensitivity_dev_limit':12 if fast else hosts,'sensitivity_conditions':sorted(SENSITIVITY_IDS),'detection_conditions':sorted(DETECTION_IDS),'matched_targets':[46,48,50,52],'matched_host_limit':12 if fast else hosts,'security_host_limit':8 if fast else hosts,'download':download}
     cfg=out/'fast_config.json'
     if cfg.exists():
         old=json.loads(cfg.read_text()); old.pop('workers',None); compare={k:v for k,v in config.items() if k!='workers'}
@@ -82,7 +83,7 @@ def orchestrate(args):
     add('mathematics',.15,[])
     add('runtime',.5,['--max-hosts','3' if fast else '1'])
     add('baseline-validation',.35,['--methods',*[m for m in methods if m!='proposal'],'--max-hosts','1' if smoke else '2'])
-    status={'mode':args.mode,'budget_hours':args.time_budget_hours,'stages':{},'status':'running'}; atomic_json(out/'pipeline_status.json',status)
+    status={'gate_policy':gate_policy(),'mode':args.mode,'budget_hours':args.time_budget_hours,'stages':{},'status':'running'}; atomic_json(out/'pipeline_status.json',status)
     prerequisite=True
     for i,(name,weight,cmd) in enumerate(stages):
         remaining=max(0,compute_end-time.time()); stage_end=min(compute_end,time.time()+remaining*weight/sum(w for _,w,_ in stages[i:]))
@@ -133,7 +134,7 @@ def orchestrate(args):
     lines=['# Image watermarking execution report','',f"Mode: {args.mode}; pipeline status: **{status['status']}**.",f"Compute and reporting elapsed: {status['elapsed_seconds']/3600:.3f} hours.",'','| Stage | Status | Complete / planned | Failed | Pending |','|---|---|---:|---:|---:|']
     for name,r in status['stages'].items():
         c=r.get('coverage',{}); lines.append(f"| {name} | {r['status']} | {c.get('complete','—')} / {c.get('planned','—')} | {c.get('failed','—')} | {c.get('pending','—')} |")
-    lines.extend(['','Conditional metric means use successful cases; coverage and failure-aware BER are reported separately. An incomplete stage must not be represented as a complete scientific experiment.','Standard multi-method detection uses at most 500 calibration hosts; the dedicated proposal low-FPR track uses 1100 calibration and 3800 test hosts in expanded mode. Report measured confidence bounds, not guaranteed FPR. Fast-mode ablation and sensitivity use the declared 13-condition subset.','See fast_config.json, dataset_manifest.json, coverage.csv and pipeline_status.json for the exact scope.'])
+    lines.extend(['',f'Acceptance policy: {gate_policy()}. In relaxed mode complete means measurements were produced, not that embedding constraints passed; check integer_certified, clean_feasible, distortion_feasible, and release_audit.','Conditional metric means use successful cases; coverage and failure-aware BER are reported separately. An incomplete stage must not be represented as a complete scientific experiment.','Standard multi-method detection uses at most 500 calibration hosts; the dedicated proposal low-FPR track uses 1100 calibration and 3800 test hosts in expanded mode. Report measured confidence bounds, not guaranteed FPR. Fast-mode ablation and sensitivity use the declared 13-condition subset.','See fast_config.json, dataset_manifest.json, coverage.csv and pipeline_status.json for the exact scope.'])
     (out/'final_report.md').write_text('\n'.join(lines)+'\n')
     from watermark_pipeline.benchmark.audit import audit_results
     audit_results(out)

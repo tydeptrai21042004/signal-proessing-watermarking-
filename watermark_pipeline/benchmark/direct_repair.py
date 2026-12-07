@@ -3,6 +3,7 @@ import numpy as np
 from scipy.fft import irfft2
 from .conic import cone
 from .integer_projection import budget_realization
+from .fast_runtime import deadline_reached
 
 def direct_candidate(s,p,bits,f,rho=1.):
     from .proposal import scales,project,_BAND_REFS,parity
@@ -23,6 +24,7 @@ def repair(model,host,s,bits,hard,max_steps=5):
     from .proposal import spectrum,scales,parity,ROOT3,rgb_sse,integer_realization
     p=model.profile;ix=p._index_tuple;xsum=host.sum(axis=2,dtype=np.uint16).astype(float)
     for f in (.25,.15,.08):
+        if deadline_reached(): return None
         candidates=[]
         for rho in (1.,.90,1.10):
             ds,t,e,fe=direct_candidate(s,p,bits,f,rho)
@@ -32,9 +34,10 @@ def repair(model,host,s,bits,hard,max_steps=5):
             if actual>hard:y,actual,clip=budget_realization(host,v,hard)
             centre=np.floor(t/p.delta+.5)*p.delta;prev=4097;initial=None
             for it in range(max_steps+1):
+                if deadline_reached(): return None
                 ss=spectrum(y);cv=ss[ix];cm=abs(cv);a=scales(ss,p);z=cm/a;err=int(np.count_nonzero(parity(z,p.delta)!=bits))
                 if initial is None:initial=err
-                if err==0 and actual<=hard:
+                if err==0 and actual<=hard and np.array_equal(parity(model.observe(y),p.delta),bits):
                     return y,t,clip,e,dict(effective_continuous_budget=hard,effective_budget_fraction=1.,reserve_retries=0,initial_clean_errors=initial,correction_attempts=it,accepted_corrections=it,fixed_reference_sse=fe,projection_energy_saved=fe-e,projection_geometry='conic',realized_clean_errors=0,integer_certified=True,direct_repair=True,repair_guard_fraction=f,repair_scale_seed=rho)
                 if it==max_steps:break
                 lo=np.maximum(0,centre-p.delta/2+p.delta*f);hi=centre+p.delta/2-p.delta*f;desired=np.clip(z,lo,hi);step=np.zeros_like(s);step[ix]=(a*desired-cm)*np.divide(cv,cm,out=np.ones_like(cv),where=cm>0)
