@@ -1,4 +1,4 @@
-"""Deterministic task scheduling and bounded execution for the fast protocol."""
+"""Deterministic task scheduling and deadline-free execution for the fast protocol."""
 import json, os, time, multiprocessing as mp
 from pathlib import Path
 from collections import defaultdict
@@ -12,7 +12,8 @@ def atomic_json(path,obj):
     path=Path(path); tmp=path.with_suffix('.tmp'); tmp.write_text(json.dumps(obj,indent=2)); tmp.replace(path)
 
 def deadline_reached():
-    return time.time()>=float(os.environ.get('PSSP_DEADLINE','inf'))
+    """Legacy compatibility hook: experiment deadlines are disabled."""
+    return False
 
 def worker_count(value='auto'):
     n=len(os.sched_getaffinity(0)) if hasattr(os,'sched_getaffinity') else (os.cpu_count() or 1)
@@ -29,7 +30,7 @@ def worker_count(value='auto'):
 def parallel_results(fn,tasks,workers,initializer,initargs):
     if not tasks: return
     # Spawn prevents inheriting active BLAS, Numba or Playwright state.
-    if workers==1 and 'PSSP_DEADLINE' not in os.environ:
+    if workers==1:
         initializer(*initargs)
         try:
             for task in tasks: yield fn(task)
@@ -42,11 +43,7 @@ def parallel_results(fn,tasks,workers,initializer,initargs):
     finished=False
     try:
         it=pool.imap_unordered(fn,tasks,chunksize=1)
-        for _ in tasks:
-            while not deadline_reached():
-                try: result=it.next(timeout=2); break
-                except mp.TimeoutError: continue
-            else: return
+        for result in it:
             yield result
         finished=True
     finally:

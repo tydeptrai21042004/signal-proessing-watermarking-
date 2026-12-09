@@ -8,4 +8,4 @@ python -m playwright install chromium
 if ! python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(headless=True,args=["--no-sandbox"]); b.close(); p.stop()'; then
     python -m playwright install --with-deps chromium
 fi
-python scripts/run_experiments.py --config configs/benchmark.json --mode fast --track all --workers auto --time-budget-hours 11 --resume --export-zip "$@"
+python scripts/run_experiments.py --config configs/benchmark.json --mode fast --track all --workers auto --resume --export-zip "$@"

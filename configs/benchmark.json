@@ -6,7 +6,6 @@
   ],
   "workers": "auto",
   "seed": 42,
-  "time_budget_hours": 11,
   "data_dir": "benchmark_data",
   "output": "benchmark_results",
   "resume": true,

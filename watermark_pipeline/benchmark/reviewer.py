@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 from .data import host_image,payloads
 from .runner import methods
-from .fast_runtime import FAST_METHODS, stratified_hosts, deadline_reached, progress
+from .fast_runtime import FAST_METHODS, stratified_hosts, progress
 from watermark_pipeline.shared.metrics import ber, psnr
 
 
@@ -23,7 +23,7 @@ def sequential_runtime(root, manifest, profile, out, seed, max_hosts=3):
             x=host_image(h['path'])
             for label,w in payloads(root,h['id'],seed):
                 for rep in range(3):
-                    if deadline_reached(): break
+
                     r=dict(method=mid,host=h['id'],payload=label,repeat=rep,status='failed')
                     t=time.perf_counter()
                     try:
@@ -32,8 +32,8 @@ def sequential_runtime(root, manifest, profile, out, seed, max_hosts=3):
                         r.update(status='complete',embed_ms=(t1-t)*1000,extract_ms=(t2-t1)*1000,clean_ber=ber(w,pred),clean_psnr=psnr(x,y),attempt_ms=(t2-t)*1000)
                     except Exception as exc: r.update(error=f'{type(exc).__name__}: {exc}',attempt_ms=(time.perf_counter()-t)*1000)
                     rows.append(r)
-                if deadline_reached(): break
-        if deadline_reached(): break
+
+
     df=pd.DataFrame(rows); df.to_csv(out/'sequential_runtime_cases.csv',index=False)
     ok=df[df.status=='complete'] if len(df) else df
     if len(ok):

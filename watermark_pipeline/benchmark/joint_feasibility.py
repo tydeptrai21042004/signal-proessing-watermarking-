@@ -10,7 +10,6 @@ import numpy as np
 from scipy.fft import irfft2, rfft2
 from .conic import cone, _shift
 from .integer_projection import budget_realization, refill_budget
-from .fast_runtime import deadline_reached
 
 
 def _project_band(m, r, lo, hi, unit, floor):
@@ -93,7 +92,7 @@ def repair(model, host, original, bits, hard, max_steps=24, extended_steps=80):
     settings = [(1.,.20,.04,False),(.90,.12,.06,False),(1.10,.12,.06,False),(1.,.28,.10,False)]
     settings += [(1.,f,minimum,True) for f,minimum in ((.08,.01),(.04,.005),(.02,.002),(.12,.005))]
     for ratio, fraction, minimum, adaptive in settings:
-        if deadline_reached(): return None
+
         floors = (np.maximum(a0*.03, minimum) if adaptive else
                   np.maximum(np.minimum(a0*.35,.06), minimum))
         scale = np.maximum(a0*ratio, floors)
@@ -106,7 +105,7 @@ def repair(model, host, original, bits, hard, max_steps=24, extended_steps=80):
         best_err = len(bits)+1
         best_u = u.copy()
         for j in range(extended_steps if adaptive else max_steps):
-            if deadline_reached(): return None
+
             # Reflected splitting: projection in spectral coordinates followed
             # by a budget-feasible integer proximal step in spatial coordinates.
             f = original + model.forward(u)

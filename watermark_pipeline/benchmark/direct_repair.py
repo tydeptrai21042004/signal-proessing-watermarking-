@@ -3,7 +3,6 @@ import numpy as np
 from scipy.fft import irfft2
 from .conic import cone
 from .integer_projection import budget_realization
-from .fast_runtime import deadline_reached
 
 def direct_candidate(s,p,bits,f,rho=1.):
     from .proposal import scales,project,_BAND_REFS,parity
@@ -24,7 +23,7 @@ def repair(model,host,s,bits,hard,max_steps=5):
     from .proposal import spectrum,scales,parity,ROOT3,rgb_sse,integer_realization
     p=model.profile;ix=p._index_tuple;xsum=host.sum(axis=2,dtype=np.uint16).astype(float)
     for f in (.25,.15,.08):
-        if deadline_reached(): return None
+
         candidates=[]
         for rho in (1.,.90,1.10):
             ds,t,e,fe=direct_candidate(s,p,bits,f,rho)
@@ -34,7 +33,7 @@ def repair(model,host,s,bits,hard,max_steps=5):
             if actual>hard:y,actual,clip=budget_realization(host,v,hard)
             centre=np.floor(t/p.delta+.5)*p.delta;prev=4097;initial=None
             for it in range(max_steps+1):
-                if deadline_reached(): return None
+
                 ss=model.spectrum(y);cv=ss[ix];cm=abs(cv);a=scales(ss,p);z=cm/a;err=int(np.count_nonzero(parity(z,p.delta)!=bits))
                 if initial is None:initial=err
                 if err==0 and actual<=hard and np.array_equal(parity(model.observe(y),p.delta),bits):

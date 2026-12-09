@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,sqlite3,time,pickle,os,math
 from functools import lru_cache
 from contextlib import closing
-from .fast_runtime import parallel_results, progress, deadline_reached, atomic_json, stratified_hosts, FAST_METHODS
+from .fast_runtime import parallel_results, progress, atomic_json, stratified_hosts, FAST_METHODS
 import numpy as np
 import pandas as pd
 from scipy.stats import kendalltau

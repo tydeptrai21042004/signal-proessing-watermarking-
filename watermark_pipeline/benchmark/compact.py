@@ -1,6 +1,6 @@
 """Compact reproducible scalar result archive, with explicit exclusions."""
 from pathlib import Path
-import csv,json,time,zipfile,io
+import csv,json,zipfile,io
 
 # Explicit output allowlist, including all measured scalar cases and provenance.
 NAMES={'common_input_audit.json','sequential_attempt_runtime.csv','embedding_regression.csv','historical_embedding_regression.csv','runtime_breakdown.csv','release_audit.json','release_audit.csv','detection_positive_coverage.csv','control_calibration_candidates.json','reviewer_evidence.csv','sequential_runtime_cases.csv','sequential_runtime_summary.csv','method_runtime.csv','baseline_calibration.json','runtime_profile.csv','README.md','final_report.md','fast_config.json','dataset_manifest.json','public_profile.json','run_identity.json','pipeline_status.json','runtime_profile.csv','coverage.csv','summary.csv','rank_agreement.csv','ber_host_bootstrap.csv','order_interaction.csv','paired_tests.csv','detection_scope.json','detection_results.csv','outcome_results.csv','wrong_message_scores.csv','baseline_validation.csv','baseline_validation.json','all_cases.csv','negative_scores.csv','journey_stages.csv','failures.csv','matched_calibration.csv','distortion_matched.csv','security_negative_max.csv','security_cases.csv','security_summary.csv','mathematical_validation.csv','math_certificate.json','margin_vulnerability.csv','calibration_candidates.json','ablation_scope.json','family_summary.csv','generalization_summary.csv','git_commit.txt','kaggle_run_status.json'}
@@ -9,7 +9,8 @@ EXCLUDE_COLUMNS={'prediction','truth','trace','condition'}
 # condition definitions and stage parameters remain reproducible from case IDs,
 # seed, source commit and the frozen profile; retain stage parameters where present.
 
-def package_results(out,deadline=float('inf')):
+def package_results(out,deadline=None):
+    # Legacy deadline argument is accepted but ignored; export all allowed files.
     out=Path(out); dest=out.with_suffix('.zip'); tmp=dest.with_suffix('.part.zip')
     files=[]
     for p in out.rglob('*'):
@@ -22,7 +23,6 @@ def package_results(out,deadline=float('inf')):
     omitted=[]
     with zipfile.ZipFile(tmp,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6,allowZip64=True) as z:
         for p in files:
-            if time.time()>=deadline-20: omitted.append(str(p.relative_to(out))); continue
             name=str(Path(out.name)/p.relative_to(out))
             if p.suffix=='.csv' and p.name in {'all_cases.csv','negative_scores.csv','journey_stages.csv','failures.csv'}:
                 with p.open(newline='',encoding='utf-8') as f:

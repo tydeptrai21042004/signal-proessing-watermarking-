@@ -10,7 +10,6 @@ from scipy.ndimage import gaussian_filter
 from .attacks import normalize
 from .joint_feasibility import spectral_project
 from .integer_projection import budget_realization
-from .fast_runtime import deadline_reached
 
 
 def _codec(im,fmt,q):
@@ -60,7 +59,7 @@ def refine(model,host,watermark,base):
     def exact(y): return np.array_equal(parity(model.observe(y),p.delta),bits) and np.array_equal(parity(model.observe_exact(y),p.delta),bits)
     best=base; accepted_count=attempts=0; bscore=score(base); bestscore=bscore[0]; last=bscore
     for it in range(8):
-        if deadline_reached(): raise TimeoutError('Channel-consensus deadline')
+
         grads=[]
         for k,v in enumerate(views(best,channels)):
             g,_,_=gradient(model,v,bits)

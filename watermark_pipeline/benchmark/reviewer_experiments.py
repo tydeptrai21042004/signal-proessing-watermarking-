@@ -6,7 +6,7 @@ from pathlib import Path
 import json,time
 import numpy as np
 import pandas as pd
-from .fast_runtime import atomic_json,progress,stratified_hosts,deadline_reached,FAST_METHODS
+from .fast_runtime import atomic_json,progress,stratified_hosts,FAST_METHODS
 from .data import host_image
 from .proposal import Proposal,Profile,scales,parity,_REFS,_REF_GROUP,ROOT3
 from .runner import run,conditions,access
@@ -56,7 +56,7 @@ def mechanism_experiment(manifest,profile,out,max_hosts):
         raise AssertionError('Carrier/reference mode homogeneity failed')
     rng=np.random.default_rng(7821); rows=[]
     for h in hosts:
-        if deadline_reached():break
+
         field=host_image(h['path']).astype(np.float64).sum(2)/ROOT3
         s=model.forward(field); z=abs(s[profile._index_tuple])/scales(s,profile)
         for kind in ('common_mode_gain','spatially_varying_gain'):

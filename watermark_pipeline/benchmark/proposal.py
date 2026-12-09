@@ -10,7 +10,6 @@ from .attacks import normalize, normal60, apply_normal
 from .workflows import operational24
 from .optimization import energy_budget, optimal_margin, optimal_log_margins, integrated_vulnerability, optimal_quadratic_margins
 from numba import njit
-from .fast_runtime import deadline_reached
 from .conic import band_projection
 
 L=4096
@@ -297,7 +296,7 @@ class Proposal:
         prescribed=p.metadata.get('objective','fixed') in ('fixed','prescribed_margin')
         guards=[(p.down,p.up)] if prescribed else [(p.delta*f,p.delta*f) for f in (.25,.375,.5,.125,.0625,.015625)]
         for down,up in guards:
-            if deadline_reached(): raise TimeoutError('Relaxed embedding deadline')
+
             target=project(z,bits,p.delta,down,up)
             if not np.array_equal(parity(target,p.delta),bits): raise ArithmeticError('Relaxed target parity mismatch')
             fixed_energy=float(np.dot(2*a*a,(target-z)**2)); energy=fixed_energy
@@ -333,7 +332,7 @@ class Proposal:
         initial_errors=self.last_audit['realized_clean_errors']
         if initial_errors and p.metadata.get('integer_correction',False):
             for j in range(12):
-                if deadline_reached(): break
+
                 current=self.spectrum(marked); cv=current[ix]; cm=np.abs(cv); ca=scales(current,p)
                 observed=self.observe(marked); bad=parity(observed,p.delta)!=bits
                 if not np.any(bad): break
@@ -512,7 +511,31 @@ def _calibration_conditions(workflow_ids=None):
     if not workflows: raise ValueError('No calibration workflows')
     return normal,workflows
 
-def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=None,variant="global",watermarks=None):
+def _calibration_pair(task,engine=None):
+    """One independent development pair; return only completed observations."""
+    j,pdict,x,wm,seed,normal,workflows=task
+
+    if engine is None:
+        from .workflows import Engine
+        with Engine() as owned:
+            return _calibration_pair(task,owned)
+    from watermark_pipeline.shared.metrics import nc,ssim
+    m=Proposal(Profile(**pdict))
+    try: y,t,clip,e=m._embed(x,wm)
+    except InfeasibleEmbedding:
+
+        return j,1,None
+
+    failed=int(bool(m.last_audit.get('relaxed_fallback') and not m.last_audit.get('integer_certified')))
+    sse=float(np.sum((x.astype(float)-y)**2)); clean=float(np.mean(m.extract(y)!=wm))
+    npred=[m.extract(apply_normal(y,c,seed+j)) for c in normal]
+    opred=[m.extract(engine.apply(y,c)[0]) for c in workflows]
+    n=float(np.mean([np.mean(v!=wm) for v in npred])); o=float(np.mean([np.mean(v!=wm) for v in opred]))
+    row=(sse,clean,n,o,clip,e,m.last_audit['effective_continuous_budget'],np.mean([nc(wm,v) for v in npred]),np.mean([nc(wm,v) for v in opred]),ssim(x,y))
+
+    return j,failed,[float(v) for v in row]
+
+def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=None,variant="global",watermarks=None,checkpoint_dir=None,pool=None):
     """Freeze band units on development fit hosts; select period on disjoint
     development validation hosts. No test image participates in calibration.
     The continuous reserve is the tested pilot value, not an RGB theorem.
@@ -527,26 +550,45 @@ def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=N
         from .local_fourier import MODE_UNIT_RATIOS
         units=(np.asarray(units)*MODE_UNIT_RATIOS).tolist()
     if watermarks is None:
-        from pathlib import Path
         from .data import payloads
         watermarks=[w for _,w in payloads(Path(__file__).resolve().parents[2])]
     if len(watermarks)!=2: raise ValueError("Exactly two manuscript watermarks required")
+    if checkpoint_dir is not None:
+        import hashlib
+        from .runner import stable, code_hash, environment
+        digest=lambda a: hashlib.sha256(np.ascontiguousarray(a).tobytes()).hexdigest()
+        checkpoint_dir=Path(checkpoint_dir)/stable([code_hash(),environment(),seed,variant,list(delta_values),[c.id for c in normal+workflows],[digest(x) for x in hosts],[digest(w) for w in watermarks]])
     summaries=[]
     def make(d,db,chart='bandwise',objective='geometric_mean'):
         return Profile(_CARRIERS,d,d/4,d/4,dict(chart=chart,band_units=units,objective=objective,budget_fraction=.7,target_psnr=db,coordinate_chart='bandwise_safe_set',spectral_basis='mode_local16' if local else 'global_fft',projection_geometry='conic' if chart=='bandwise' else 'fixed',integer_correction=True,direct_repair=True,joint_feasibility=True))
     def evaluate(p):
-        m=Proposal(p); records=[]; failures=0; budget=energy_budget(p.metadata['target_psnr'])
-        from watermark_pipeline.shared.metrics import nc,ssim
-        for j,(x,wm) in enumerate((x,w) for x in val for w in watermarks):
-            if deadline_reached(): raise TimeoutError('Calibration deadline')
-            try: y,t,clip,e=m._embed(x,wm)
-            except InfeasibleEmbedding:
-                failures+=1; continue
-            if m.last_audit.get('relaxed_fallback') and not m.last_audit.get('integer_certified'): failures+=1
-            sse=float(np.sum((x.astype(float)-y)**2)); clean=float(np.mean(m.extract(y)!=wm))
-            npred=[m.extract(apply_normal(y,c,seed+j)) for c in normal]; opred=[m.extract(engine.apply(y,c)[0]) for c in workflows]
-            n=float(np.mean([np.mean(v!=wm) for v in npred])); o=float(np.mean([np.mean(v!=wm) for v in opred]))
-            records.append((sse,clean,n,o,clip,e,m.last_audit['effective_continuous_budget'],np.mean([nc(wm,v) for v in npred]),np.mean([nc(wm,v) for v in opred]),ssim(x,y)))
+        from .runner import stable, profile_identity
+        from .fast_runtime import atomic_json
+        budget=energy_budget(p.metadata['target_psnr'])
+        pairs=[(x,w) for x in val for w in watermarks]
+        key=stable(profile_identity(p))
+        cached={}
+        folder=Path(checkpoint_dir)/key if checkpoint_dir is not None else None
+        if folder is not None:
+            folder.mkdir(parents=True,exist_ok=True)
+            for j in range(len(pairs)):
+                f=folder/f'{j}.json'
+                if f.exists(): cached[j]=json.loads(f.read_text())
+        tasks=[(j,p.as_dict(),x,w,seed,normal,workflows) for j,(x,w) in enumerate(pairs) if j not in cached]
+        def save(result):
+            j,failed,row=result
+            cached[j]={'failed':failed,'row':row}
+            if folder is not None: atomic_json(folder/f'{j}.json',cached[j])
+        if pool is None:
+            for task in tasks:
+                save(_calibration_pair(task,engine))
+        elif tasks:
+            it=pool.imap_unordered(_calibration_pair,tasks,chunksize=1)
+            for result in it:
+                save(result)
+        records=[cached[j]['row'] for j in range(len(pairs)) if cached[j]['row'] is not None]
+        failures=sum(cached[j]['failed'] for j in range(len(pairs)))
+        print(f"Proposal calibration: target={p.metadata['target_psnr']} period={p.delta[0]} profile={key[:10]} pairs={len(pairs)} reused={len(pairs)-len(tasks)} failures={failures}",flush=True)
         a=np.asarray(records,float).reshape(-1,10); n=len(val)*len(watermarks)
         ps=10*np.log10(255**2*val[0].size/np.maximum(a[:,0],1e-12))
         def mean(v): return float(np.mean(v)) if len(v) else None

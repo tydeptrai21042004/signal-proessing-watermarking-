@@ -7,7 +7,7 @@ from .proposal import Proposal, Profile, balanced
 from .qim import QIM
 from .runner import Store, run, stable, methods
 from .data import host_image,payloads
-from .fast_runtime import stratified_hosts, atomic_json, progress, deadline_reached, SENSITIVITY_IDS
+from .fast_runtime import stratified_hosts, atomic_json, progress, SENSITIVITY_IDS
 from .detection import calibrate_threshold
 from watermark_pipeline.shared.metrics import psnr, to_bits, ber
 from .attacks import normal60, apply_normal
@@ -77,7 +77,7 @@ def security(root,manifest,profile,out,seed,max_hosts=None):
     alternate=Proposal(Profile(profile.indices[perm],profile.delta[perm],profile.down[perm],profile.up[perm],dict(profile.metadata))); planned=len(hosts)*5
     completed=0; failed=0
     for h in hosts:
-        if deadline_reached(): break
+
         x=host_image(h['path']); w1,w2=ref['logo1'],ref['logo2']; b1,b2=to_bits(w1),to_bits(w2)
         try:
             y1,_=m.embed(x,w1); y2,_=m.embed(x,w2); overwrite,_=m.embed(y1,w2); repeated,_=m.embed(y1,w1)

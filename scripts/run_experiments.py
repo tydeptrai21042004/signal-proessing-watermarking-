@@ -13,7 +13,7 @@ from watermark_pipeline.benchmark.runner import run,run_detection,ablations,BLIN
 from watermark_pipeline.benchmark.fast_runtime import worker_count,DETECTION_IDS,SENSITIVITY_IDS,FAST_METHODS
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--config',type=Path,help='JSON experiment settings'); p.add_argument('--track',choices=['prepare','calibrate','all','normal','operational','diagnostics','detection','low-fpr','ablation','hyperparameters','baseline-validation','matched','security','mathematics','runtime','order-effects','mechanism','source-parameters'],default='all'); p.add_argument('--data-dir',default='benchmark_data'); p.add_argument('--output',default='benchmark_results'); p.add_argument('--download',action='store_true'); p.add_argument('--negative-hosts',type=int,default=1000); p.add_argument('--methods',nargs='+',default=['primary']); p.add_argument('--seed',type=int,default=42); p.add_argument('--max-hosts',type=int); p.add_argument('--case-limit',type=int); p.add_argument('--dev-limit',type=int); p.add_argument('--resume',action='store_true',help='SQLite always resumes completed matching cases'); p.add_argument('--mode',choices=['fast','full','smoke','pilot'],default='full'); p.add_argument('--workers',default=None); p.add_argument('--time-budget-hours',type=float,default=11); p.add_argument('--export-zip',action='store_true'); p.add_argument('--dev-per-source',type=int,default=20); p.add_argument('--test-per-source',type=int,default=50); p.add_argument('--condition-ids',nargs='+'); p.add_argument('--sensitivity-dev-limit',type=int,default=None); 
+    p=argparse.ArgumentParser(); p.add_argument('--config',type=Path,help='JSON experiment settings'); p.add_argument('--track',choices=['prepare','calibrate','all','normal','operational','diagnostics','detection','low-fpr','ablation','hyperparameters','baseline-validation','matched','security','mathematics','runtime','order-effects','mechanism','source-parameters'],default='all'); p.add_argument('--data-dir',default='benchmark_data'); p.add_argument('--output',default='benchmark_results'); p.add_argument('--download',action='store_true'); p.add_argument('--negative-hosts',type=int,default=1000); p.add_argument('--methods',nargs='+',default=['primary']); p.add_argument('--seed',type=int,default=42); p.add_argument('--max-hosts',type=int); p.add_argument('--case-limit',type=int); p.add_argument('--dev-limit',type=int); p.add_argument('--resume',action='store_true',help='SQLite always resumes completed matching cases'); p.add_argument('--mode',choices=['fast','full','smoke','pilot'],default='full'); p.add_argument('--workers',default=None); p.add_argument('--time-budget-hours',type=float,default=None,help='Deprecated compatibility option; ignored (no internal deadlines)'); p.add_argument('--export-zip',action='store_true'); p.add_argument('--dev-per-source',type=int,default=20); p.add_argument('--test-per-source',type=int,default=50); p.add_argument('--condition-ids',nargs='+'); p.add_argument('--sensitivity-dev-limit',type=int,default=None); 
     p.add_argument('--proposal-variant',choices=['consensus','global'],default='consensus',help='New local channel-consensus method (default) or historical global PSSP')
     p.add_argument('--include-diagnostics',action='store_true',help='Optional separate attack-order track')
     p.add_argument('--all-payloads',action=argparse.BooleanOptionalAction,default=False,help='Deprecated; extra payloads are prohibited')
@@ -25,6 +25,7 @@ def main():
         if unknown: p.error('Unknown config fields: '+', '.join(sorted(unknown)))
         p.set_defaults(**cfg)
     args=p.parse_args()
+    os.environ.pop('PSSP_DEADLINE',None)
     if args.all_payloads: p.error("Only the two original watermark images are permitted; remove --all-payloads")
     if args.mode!='full':
         if args.track!='all': p.error('--mode fast/pilot/smoke orchestrates all tracks; use --mode full for individual tracks')
@@ -50,7 +51,7 @@ def main():
     dev=[r for r in manifest['hosts'] if r['split']=='development'][:args.dev_limit]
     for r in dev:
         if sha(r['path'])!=r['sha256']: raise SystemExit('Development image changed')
-    from watermark_pipeline.benchmark.runner import code_hash
+    from watermark_pipeline.benchmark.runner import code_hash,environment
     from watermark_pipeline.benchmark.proposal import gate_policy
     signature=stable([[(r['id'],r['sha256']) for r in dev],args.seed,code_hash(),gate_policy(),args.proposal_variant,manifest['payload_protocol'],manifest['watermarks']])
     if args.track=='calibrate' or not profile_file.exists():
@@ -58,12 +59,24 @@ def main():
         dev_images=[host_image(r['path']) for r in dev]
         with Engine() as e:
             watermarks=[w for _,w in payloads(root)]
-            profile=calibrate(dev_images,e,args.seed,variant=args.proposal_variant,watermarks=watermarks)
-            selected,records=tune([dev_images[i] for i in profile.metadata['dev_validation_indices']],e,args.seed,watermarks=watermarks)
+            import multiprocessing as mp
+            from contextlib import nullcontext
+            from watermark_pipeline.benchmark.fast_runtime import atomic_json
+            checkpoint=out/'checkpoints'/'calibration'/stable([signature,environment()])
+            checkpoint.mkdir(parents=True,exist_ok=True)
+            proposal_checkpoint=checkpoint/'proposal_profile.json'
+            if proposal_checkpoint.exists():
+                profile=Profile.load(proposal_checkpoint)
+                print('Reused completed proposal calibration',flush=True)
+            else:
+                with (mp.get_context('spawn').Pool(workers) if workers>1 else nullcontext(None)) as pool:
+                    profile=calibrate(dev_images,e,args.seed,variant=args.proposal_variant,watermarks=watermarks,checkpoint_dir=checkpoint/'pairs',pool=pool)
+                atomic_json(proposal_checkpoint,profile.as_dict())
+            selected,records=tune([dev_images[i] for i in profile.metadata['dev_validation_indices']],e,args.seed,watermarks=watermarks,checkpoint_dir=checkpoint/'baselines')
         profile.metadata['baseline_parameters']={m:r['parameters'] for m,r in selected[str(MAIN_TARGET)].items()}
         profile.metadata['baseline_operating_points']=selected
         (out/'baseline_calibration.json').write_text(json.dumps(records,indent=2))
-        profile.metadata['signature']=signature; profile.metadata['manifest_sha256']=sha(mf); profile.save(profile_file)
+        profile.metadata['signature']=signature; profile.metadata['manifest_sha256']=sha(mf); atomic_json(profile_file,profile.as_dict())
         print('Profile validation:',profile.metadata.get('validation'),flush=True)
     else:
         profile=Profile.load(profile_file)

@@ -11,7 +11,7 @@ from watermark_pipeline.shared.metrics import ber,psnr,ssim,nc,ncc,to_bits
 from .data import host_image,payloads
 from .attacks import apply_normal,normal60,normalize
 from .runner import access,make_baseline
-from .fast_runtime import FAST_METHODS,deadline_reached
+from .fast_runtime import FAST_METHODS
 from .sources import SOURCES
 from .workflows import pixel_hash
 
@@ -26,7 +26,7 @@ def validate(root,manifest,out,ids=None,max_hosts=2):
         for mode in modes:
             for h in hosts:
                 for label,wm in payloads(root,h['id'],manifest.get('seed',42)):
-                    if deadline_reached(): raise TimeoutError('Baseline validation deadline')
+
                     row={'source_doi':SOURCES[mid][0],'source_pdf':SOURCES[mid][1],'source_section':SOURCES[mid][2],'method':mid,'mode':mode,'host':h['id'],'payload':label,'status':'failed','paper_reproduction_verified':False,'access':access(mid),'disclosure':'Paper-guided adapter check; not exact published table reproduction'}
                     try:
                         host=host_image(h['path']); row['host_pixel_sha256']=pixel_hash(host)
