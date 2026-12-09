@@ -1,0 +1,9 @@
+Base archive SHA-256: fd154932b8df1407eed05cc20600607479379704e245b9dc63db264b906c6765
+Previous and current base ZIP: identical bytes.
+Selected test command: python -m pytest -q tests/test_final_protocol.py tests/test_local_consensus_revision.py tests/test_pairing_audit.py tests/test_reviewer_expansion.py tests/test_exact_speed_revision.py
+.........................                                                [100%]
+25 passed in 3.43s
+
+Python compileall: passed (watermark_pipeline scripts tests).
+Broad pytest: timed out after 22 seconds (exit 124); no complete outcome.
+No fresh attack benchmark or baseline native reproduction performed.

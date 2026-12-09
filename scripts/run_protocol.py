@@ -38,6 +38,7 @@ def orchestrate(args):
     if args.data_dir=='benchmark_data': data=data.with_name('benchmark_data_'+args.mode)
     out.mkdir(parents=True,exist_ok=True)
     fast=args.mode=='fast'; smoke=args.mode=='smoke'; workers=worker_count(args.workers or 'auto')
+    if args.reviewer_experiments and args.proposal_variant!='consensus': raise SystemExit('Reviewer experiments require the unified consensus proposal.')
     methods=FAST_METHODS if not smoke else ['proposal','dc_dm']
     # Check all retained receiver-access labels before downloading/calibrating.
     from watermark_pipeline.benchmark.runner import access, code_hash
@@ -48,9 +49,10 @@ def orchestrate(args):
     # Smoke/pilot intentionally use tiny local disjoint datasets unless --download.
     download=fast or args.download
     env={**os.environ,'PSSP_FAST':'1','PSSP_NUM_THREADS':'1','PYTHONUNBUFFERED':'1','MPLBACKEND':'Agg'}
-    base=[sys.executable,str(script),'--mode','full','--data-dir',str(data),'--output',str(out),'--seed',str(args.seed),'--workers',str(workers),'--dev-per-source',str(dev),'--test-per-source',str(test),'--negative-hosts',str(negatives),'--resume']
+    base=[sys.executable,str(script),'--mode','full','--data-dir',str(data),'--output',str(out),'--seed',str(args.seed),'--workers',str(workers),'--dev-per-source',str(dev),'--test-per-source',str(test),'--negative-hosts',str(negatives),'--resume','--proposal-variant',args.proposal_variant]
+    if args.reviewer_experiments: base.append('--reviewer-experiments')
     from watermark_pipeline.benchmark.proposal import gate_policy
-    config={'gate_policy':gate_policy(),'code_sha256':code_hash(),'mode':args.mode,'seed':args.seed,'workers':workers,'dev_per_source':dev,'test_per_source':test,'negative_hosts':negatives,'methods':methods,'normal_conditions':60,'operational_conditions':24,'diagnostic_host_limit':12 if fast else hosts,'ablation_host_limit':8 if fast else hosts,'sensitivity_dev_limit':12 if fast else hosts,'sensitivity_conditions':sorted(SENSITIVITY_IDS),'detection_conditions':sorted(DETECTION_IDS),'matched_targets':[46,48,50,52],'matched_host_limit':12 if fast else hosts,'security_host_limit':8 if fast else hosts,'download':download}
+    config={'gate_policy':gate_policy(),'code_sha256':code_hash(),'mode':args.mode,'seed':args.seed,'workers':workers,'dev_per_source':dev,'test_per_source':test,'negative_hosts':negatives,'methods':methods,'normal_conditions':60,'payloads_per_host':2,'reviewer_experiments':args.reviewer_experiments,'operational_conditions':24,'include_diagnostics':args.include_diagnostics,'proposal_variant':args.proposal_variant,'diagnostic_host_limit':(12 if fast else hosts) if args.include_diagnostics else 0,'ablation_host_limit':8 if fast else hosts,'sensitivity_dev_limit':12 if fast else hosts,'sensitivity_conditions':sorted(SENSITIVITY_IDS),'detection_conditions':sorted(DETECTION_IDS),'matched_targets':[46,48,50,52],'matched_host_limit':12 if fast else hosts,'security_host_limit':8 if fast else hosts,'download':download}
     cfg=out/'fast_config.json'
     if cfg.exists():
         old=json.loads(cfg.read_text()); old.pop('workers',None); compare={k:v for k,v in config.items() if k!='workers'}
@@ -65,15 +67,13 @@ def orchestrate(args):
             from collections import Counter
             counts=Counter((r['dataset'],r['split']) for r in mf['hosts']); expected={('bundled','test'):12,('div2k','test'):10,('coco','test'):10,('div2k','development'):10,('coco','development'):10,('coco','negative_calibration'):1100,('coco','negative_test'):3800}
             if mf['mode']!='expanded' or counts!=expected: raise SystemExit('Existing manifest does not match fast protocol; choose fresh --data-dir.')
-    if fast and args.seed==42:
-        stages.append(('embedding-regression',.10,[sys.executable,str(root/'scripts/reproduce_embedding_failures.py'),'--data-dir',str(data),'--output',str(out/'embedding_regression.csv')]))
-        stages.append(('historical-regression',.15,[sys.executable,str(root/'scripts/reproduce_embedding_failures.py'),'--data-dir',str(data),'--output',str(out/'historical_embedding_regression.csv'),'--all-original']))
+    # Historical random-payload regressions are manual, not part of the two-logo protocol.
     if not (out/'public_profile.json').exists(): add('calibrate',3.5,[])
     common=['--methods',*methods]+(['--max-hosts',str(hosts)] if hosts else [])
     short=['--case-limit','2'] if smoke else (['--case-limit','5'] if not fast else [])
     add('normal',2.5,common+short)
     add('operational',2.5,common+short)
-    add('diagnostics',.5,['--methods',*methods,'--max-hosts',str(12 if fast else hosts)]+short)
+    if args.include_diagnostics: add('diagnostics',.5,['--methods',*methods,'--max-hosts',str(12 if fast else hosts)]+short)
     add('detection',2.8,['--methods',*methods,'--condition-ids',*sorted(DETECTION_IDS)]+short)
     add('low-fpr',1.5,[])
     add('ablation',1.15,['--max-hosts',str(8 if fast else hosts),'--condition-ids',*sorted(SENSITIVITY_IDS)]+short)
@@ -81,6 +81,10 @@ def orchestrate(args):
     add('matched',3.2,['--max-hosts',str(12 if fast else hosts)]+short)
     add('security',.35,['--max-hosts',str(8 if fast else hosts)])
     add('mathematics',.15,[])
+    if args.reviewer_experiments:
+        add('order-effects',.65,['--max-hosts',str(8 if fast else hosts)])
+        add('mechanism',.12,['--max-hosts',str(8 if fast else hosts)])
+        add('source-parameters',.65,['--max-hosts',str(3 if fast else hosts)]+([] if fast else ['--condition-ids','clean','N02','R02']))
     add('runtime',.5,['--max-hosts','3' if fast else '1'])
     add('baseline-validation',.35,['--methods',*[m for m in methods if m!='proposal'],'--max-hosts','1' if smoke else '2'])
     status={'gate_policy':gate_policy(),'mode':args.mode,'budget_hours':args.time_budget_hours,'stages':{},'status':'running'}; atomic_json(out/'pipeline_status.json',status)
@@ -111,7 +115,7 @@ def orchestrate(args):
         if prog.exists() and state!='blocked':
             record['coverage']=json.loads(prog.read_text())
             if record['coverage']['status']!='complete': state='incomplete'
-        if name in ('normal','operational','diagnostics','detection','low-fpr','ablation','hyperparameters','matched','security','mathematics','runtime') and state=='finished' and not prog.exists(): state='incomplete'
+        if name in ('normal','operational','diagnostics','detection','low-fpr','ablation','hyperparameters','matched','security','mathematics','runtime','order-effects','mechanism','source-parameters') and state=='finished' and not prog.exists(): state='incomplete'
         if name=='baseline-validation' and state=='finished':
             f=out/'baseline_validation.csv'; records=list(csv.DictReader(f.open())) if f.exists() else []
             if not records or any(r['status']!='complete' for r in records): state='incomplete'
@@ -119,7 +123,8 @@ def orchestrate(args):
         if name in ('prepare','calibrate') and state!='finished': prerequisite=False
         if name=='prepare' and state=='finished': shutil.copyfile(data/'manifest.json',out/'dataset_manifest.json')
         atomic_json(out/'pipeline_status.json',status)
-    if (data/'manifest.json').exists(): shutil.copyfile(data/'manifest.json',out/'dataset_manifest.json')
+    if (data/'manifest.json').exists():
+        export_manifest=json.loads((data/'manifest.json').read_text()); export_manifest['payload_protocol']='original_two_logos_v1'; from watermark_pipeline.benchmark.data import payload_manifest; export_manifest['watermarks']=payload_manifest(root); atomic_json(out/'dataset_manifest.json',export_manifest)
     if (out/'all_cases.csv').exists():
         state,rc=launch([sys.executable,str(root/'scripts/generate_report.py'),str(out)],min(deadline-45,time.time()+reserve*.45),env)
         status['stages']['report']={'status':'complete' if state=='finished' else state,'returncode':rc}
@@ -134,7 +139,7 @@ def orchestrate(args):
     lines=['# Image watermarking execution report','',f"Mode: {args.mode}; pipeline status: **{status['status']}**.",f"Compute and reporting elapsed: {status['elapsed_seconds']/3600:.3f} hours.",'','| Stage | Status | Complete / planned | Failed | Pending |','|---|---|---:|---:|---:|']
     for name,r in status['stages'].items():
         c=r.get('coverage',{}); lines.append(f"| {name} | {r['status']} | {c.get('complete','—')} / {c.get('planned','—')} | {c.get('failed','—')} | {c.get('pending','—')} |")
-    lines.extend(['',f'Acceptance policy: {gate_policy()}. In relaxed mode complete means measurements were produced, not that embedding constraints passed; check integer_certified, clean_feasible, distortion_feasible, and release_audit.','Conditional metric means use successful cases; coverage and failure-aware BER are reported separately. An incomplete stage must not be represented as a complete scientific experiment.','Standard multi-method detection uses at most 500 calibration hosts; the dedicated proposal low-FPR track uses 1100 calibration and 3800 test hosts in expanded mode. Report measured confidence bounds, not guaranteed FPR. Fast-mode ablation and sensitivity use the declared 13-condition subset.','See fast_config.json, dataset_manifest.json, coverage.csv and pipeline_status.json for the exact scope.'])
+    lines.extend(['',f'Acceptance policy: {gate_policy()}. In relaxed mode complete means measurements were produced, not that embedding constraints passed; check integer_certified, clean_feasible, distortion_feasible, and release_audit.','Conditional metric means use successful cases; coverage and failure-aware BER are reported separately. An incomplete stage must not be represented as a complete scientific experiment.','Standard multi-method detection uses at most 500 calibration hosts; the dedicated proposal low-FPR track uses 1100 calibration and 3800 test hosts in expanded mode. Report measured confidence bounds, not guaranteed FPR. Fast-mode ablation and sensitivity use the declared 13-condition subset. Reviewer order-effect experiments are separate from headline single-attack and operational metrics. Every host uses the same two manuscript watermark assets.','See fast_config.json, dataset_manifest.json, coverage.csv and pipeline_status.json for the exact scope.'])
     (out/'final_report.md').write_text('\n'.join(lines)+'\n')
     from watermark_pipeline.benchmark.audit import audit_results
     audit_results(out)

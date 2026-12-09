@@ -1,7 +1,9 @@
 {
   "mode": "full",
   "track": "baseline-validation",
-  "methods": ["all"],
+  "methods": [
+    "all"
+  ],
   "workers": "1",
   "seed": 42,
   "max_hosts": 1,

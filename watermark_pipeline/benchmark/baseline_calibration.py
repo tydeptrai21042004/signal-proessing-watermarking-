@@ -17,14 +17,18 @@ def grid(mid):
     if mid=='hahn_dm2026': return [{'delta':d} for d in (15,25,35,45,60,80,110,150)]
     if mid=='entropy_lqim2018': return [{'delta':d,'alpha':a} for d in (.04,.07,.10,.16,.24,.36) for a in (.75,.9)]
     if mid=='interblock_dct2023': return [{'delta':d,'guard':d*.35} for d in (6,10,16,24,32,40,56,80)]
-    if mid=='hamidi_dft_dct2018': return [{'delta':d} for d in (.25,.5,1,2,4,8,12,20)]
+    if mid=='hamidi_dft_dct2018': return [{'delta':d} for d in (.25,.5,1,2,4,8,12,18.75,20)]
     raise KeyError(mid)
 
-def tune(hosts,engine,seed=42):
+def tune(hosts,engine,seed=42,watermarks=None):
     from .runner import make_baseline
     from .fast_runtime import FAST_METHODS
     if not hosts: raise ValueError('No development validation hosts')
-    ims=[(x,balanced(seed+10000+j)) for j,x in enumerate(hosts)]
+    if watermarks is None:
+        from pathlib import Path
+        from .data import payloads
+        watermarks=[w for _,w in payloads(Path(__file__).resolve().parents[2])]
+    ims=[(x,w) for x in hosts for w in watermarks]
     normals=[c for c in normal60() if c.id in {'N02','N14','N26'}]
     flows=[c for c in operational24() if c.id in {'R02','R08','R17'}]
     records=[]; choices={str(d):{} for d in (*TARGETS,MAIN_TARGET)}
@@ -32,7 +36,7 @@ def tune(hosts,engine,seed=42):
         measured=[]
         for params in grid(mid):
             if deadline_reached(): raise TimeoutError('Baseline calibration deadline')
-            row={'method':mid,'parameters':params,'dev_hosts':len(ims),'failures':0,'status':'complete'}
+            row={'method':mid,'parameters':params,'dev_hosts':len(hosts),'dev_host_payload_pairs':len(ims),'failures':0,'status':'complete'}
             ys=[]; qualities=[]; clean=[]
             try:
                 m=make_baseline(mid,params)

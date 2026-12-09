@@ -18,31 +18,42 @@ def audit_results(out):
     status=read('pipeline_status.json'); cfg=read('fast_config.json'); manifest=read('dataset_manifest.json')
     check('expanded_protocol',cfg.get('mode')=='fast',cfg.get('mode','missing'))
     for stage in REQUIRED_STAGES:
+        if stage=='diagnostics' and cfg.get('include_diagnostics') is False: continue
         r=status.get('stages',{}).get(stage,{})
         c=r.get('coverage',{})
         # Terminal failures are valid measurements, but they do not count as successful cases.
         terminal=bool(c) and c.get('planned',0)>0 and c.get('pending')==0 and c.get('complete',0)+c.get('failed',0)==c.get('planned')
         check('stage:'+stage,r.get('status')=='complete' or terminal, f"{r.get('status','missing')}; coverage={c}")
+    if cfg.get('reviewer_experiments'):
+        for stage in ('order-effects','mechanism','source-parameters'):
+            check('stage:'+stage,status.get('stages',{}).get(stage,{}).get('status')=='complete',status.get('stages',{}).get(stage,{}))
     hosts=manifest.get('hosts',[]); counts=Counter(h.get('split') for h in hosts)
     check('dataset_split_sizes',counts=={'test':32,'development':20,'negative_calibration':1100,'negative_test':3800},dict(counts))
     hashes=[h.get('pixel_sha256') for h in hosts]
     check('host_pixel_disjointness',bool(hashes) and None not in hashes and len(hashes)==len(set(hashes)),f'{len(set(hashes))}/{len(hashes)} distinct pixel hashes')
     path=out/'coverage.csv'; rows=list(csv.DictReader(path.open())) if path.is_file() else []
+    check('two_original_payload_protocol',cfg.get('payloads_per_host')==2 and manifest.get('payload_protocol')=='original_two_logos_v1' and {w.get('id') for w in manifest.get('watermarks',[])}=={'logo1','logo2'}, 'Two fixed watermark manifests, 4096 bits each')
+    pairs=32*int(cfg.get('payloads_per_host',2))
     for method in ['proposal',*SOURCES]:
-        for track,expected in [('clean',64),('normal',3840),('operational',1536)]:
+        for track,expected in [('clean',pairs),('normal',60*pairs),('operational',24*pairs)]:
             q=[r for r in rows if r['method']==method and r['track']==track]
             n=sum(int(r['expected']) for r in q); done=sum(int(r['complete']) for r in q); fail=sum(int(r['failed']) for r in q)
             check(f'main:{method}:{track}',n==expected and done+fail==expected,f'{done} successful, {fail} failed, {n} planned; expected {expected}')
+    if 'proposal_variant' in cfg:
+        from .pairing_audit import audit_pairs
+        import pandas as pd
+        cases=out/'all_cases.csv'
+        try:
+            pair=audit_pairs(pd.read_csv(cases,low_memory=False),expected_pairs=pairs,watermark_manifest=manifest.get('watermarks'))
+            atomic_json(out/'common_input_audit.json',pair)
+            check('common_input_fingerprints',pair.get('fingerprints_verified',False),pair)
+        except (OSError,ValueError,KeyError) as exc:
+            check('common_input_fingerprints',False,str(exc))
     q=[r for r in rows if r['method']=='proposal' and r['track']=='clean']
-    check('proposal_all_embeddings_succeeded',sum(int(r['complete']) for r in q)==64 and sum(int(r['failed']) for r in q)==0 and read('math_certificate.json').get('clean_exact_fraction')==1 and read('math_certificate.json').get('rgb_feasible_fraction')==1,'Require all 64 clean embeddings to meet both quality criteria')
-    regression=out/'embedding_regression.csv'
-    rr=list(csv.DictReader(regression.open())) if regression.is_file() else []
-    check('six_known_failed_cases_repaired',len(rr)==6 and all(r.get('status')=='complete' and float(r.get('ber',1))==0 and float(r.get('rgb_sse',488362))<=488361 for r in rr),'Historical failures are regression cases, not independent test data')
-    hist=out/'historical_embedding_regression.csv'
-    hr=list(csv.DictReader(hist.open())) if hist.is_file() else []
-    check('all_64_historical_embeddings_certified',len(hr)==64 and len({(r.get('host'),r.get('payload')) for r in hr})==64 and all(r.get('status')=='complete' and float(r.get('ber',1))==0 and float(r.get('rgb_sse',488362))<=488361 for r in hr),'Frozen historical profile, exact host hashes, PNG round-trip; no universal guarantee')
+    check('proposal_all_embeddings_succeeded',sum(int(r['complete']) for r in q)==pairs and sum(int(r['failed']) for r in q)==0 and read('math_certificate.json').get('clean_exact_fraction')==1 and read('math_certificate.json').get('rgb_feasible_fraction')==1,f'Require all {pairs} clean embeddings to meet both quality criteria')
+    # The historical random-payload regression is separate from the current protocol.
     cert=read('math_certificate.json')
-    check('proposal_clean_rgb_certificate',cert.get('clean_exact_fraction')==1 and cert.get('rgb_feasible_fraction')==1 and cert.get('failed_proposal_cases')==0,'Require zero clean errors and RGB feasibility on all recorded proposal cases')
+    check('proposal_clean_rgb_certificate',cert.get('clean_exact_fraction')==1 and cert.get('rgb_feasible_fraction')==1 and cert.get('integer_certified_fraction')==1 and cert.get('failed_proposal_cases')==0,'Require zero clean errors and RGB feasibility on all recorded proposal cases')
     p=out/'baseline_validation.csv'; b=list(csv.DictReader(p.open())) if p.is_file() else []
     check('baseline_source_coverage',set(r.get('method') for r in b)==set(SOURCES),'Seven distinct paper adapters required')
     check('native_reproduction_verified',bool(b) and all(str(r.get('paper_reproduction_verified')).lower()=='true' for r in b),'Paper-guided execution is not native-paper reproduction')

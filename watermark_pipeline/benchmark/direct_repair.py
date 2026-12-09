@@ -30,18 +30,18 @@ def repair(model,host,s,bits,hard,max_steps=5):
             ds,t,e,fe=direct_candidate(s,p,bits,f,rho)
             if e<=hard+1e-6:candidates.append((rho,ds,t,e,fe))
         for rho,ds,t,e,fe in sorted(candidates,key=lambda q:q[3]):
-            v=irfft2(ds,s=(512,512),norm='ortho',workers=1);y,clip=integer_realization(host,v);actual=rgb_sse(host,y)
+            v=model.inverse(ds);y,clip=integer_realization(host,v);actual=rgb_sse(host,y)
             if actual>hard:y,actual,clip=budget_realization(host,v,hard)
             centre=np.floor(t/p.delta+.5)*p.delta;prev=4097;initial=None
             for it in range(max_steps+1):
                 if deadline_reached(): return None
-                ss=spectrum(y);cv=ss[ix];cm=abs(cv);a=scales(ss,p);z=cm/a;err=int(np.count_nonzero(parity(z,p.delta)!=bits))
+                ss=model.spectrum(y);cv=ss[ix];cm=abs(cv);a=scales(ss,p);z=cm/a;err=int(np.count_nonzero(parity(z,p.delta)!=bits))
                 if initial is None:initial=err
                 if err==0 and actual<=hard and np.array_equal(parity(model.observe(y),p.delta),bits):
                     return y,t,clip,e,dict(effective_continuous_budget=hard,effective_budget_fraction=1.,reserve_retries=0,initial_clean_errors=initial,correction_attempts=it,accepted_corrections=it,fixed_reference_sse=fe,projection_energy_saved=fe-e,projection_geometry='conic',realized_clean_errors=0,integer_certified=True,direct_repair=True,repair_guard_fraction=f,repair_scale_seed=rho)
                 if it==max_steps:break
                 lo=np.maximum(0,centre-p.delta/2+p.delta*f);hi=centre+p.delta/2-p.delta*f;desired=np.clip(z,lo,hi);step=np.zeros_like(s);step[ix]=(a*desired-cm)*np.divide(cv,cm,out=np.ones_like(cv),where=cm>0)
-                spatial=irfft2(step,s=(512,512),norm='ortho',workers=1);field=(y.sum(axis=2,dtype=np.uint16).astype(float)-xsum)/ROOT3;v=field+spatial*(1.6 if err>=prev else 1.1)
+                spatial=model.inverse(step);field=(y.sum(axis=2,dtype=np.uint16).astype(float)-xsum)/ROOT3;v=field+spatial*(1.6 if err>=prev else 1.1)
                 y,clip=integer_realization(host,v);actual=rgb_sse(host,y)
                 if actual>hard:y,actual,clip=budget_realization(host,v,hard)
                 prev=err

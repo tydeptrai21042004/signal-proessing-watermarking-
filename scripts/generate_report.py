@@ -12,9 +12,9 @@ def main():
     p=argparse.ArgumentParser(); p.add_argument('output',nargs='?',default='benchmark_results'); args=p.parse_args(); root=Path(args.output); fig=root/'figures'; fig.mkdir(exist_ok=True)
     allrows=pd.read_csv(root/'all_cases.csv'); df=allrows[allrows.status=='complete'];
     if 'family' in df:
-        df.groupby(['method','access','track','family'])[['ber','clean_psnr','recovery']].mean().reset_index().to_csv(root/'family_summary.csv',index=False)
+        df.groupby(['method','access','track','family'])[['ber','nc','ncc','clean_psnr','recovery']].mean().reset_index().to_csv(root/'family_summary.csv',index=False)
     if 'calibration_seen' in df:
-        df[df.track.isin(['normal','operational'])].groupby(['method','track','calibration_seen']).ber.agg(['mean','count']).reset_index().to_csv(root/'generalization_summary.csv',index=False)
+        df[df.track.isin(['normal','operational'])].groupby(['method','track','calibration_seen']).agg(mean_ber=('ber','mean'),mean_nc=('nc','mean'),mean_ncc=('ncc','mean'),count=('ber','size')).reset_index().to_csv(root/'generalization_summary.csv',index=False)
     for track in ['normal','operational']:
         g=df[df.track==track]
         if g.empty: continue
@@ -74,6 +74,8 @@ def main():
         tab=pd.read_csv(sec); g=tab[(tab.method=='proposal')&(tab.track=='security')]
         if not g.empty:
             f,ax=plt.subplots(figsize=(8,4)); xx=np.arange(len(g)); ax.bar(xx-.18,g.accepted,width=.36,label='Original-message acceptance'); ax.bar(xx+.18,g.wrong_accepted,width=.36,label='Second-message acceptance'); ax.set_xticks(xx,g.task,rotation=30,ha='right'); ax.set_ylim(0,1); ax.legend(fontsize=8); f.tight_layout(); f.savefig(fig/'security.pdf'); plt.close(f)
+    from watermark_pipeline.benchmark.reviewer_experiments import reviewer_analysis
+    reviewer_analysis(root,allrows)
     from watermark_pipeline.benchmark.reviewer import evidence_map
     evidence_map(root)
 if __name__=='__main__':main()

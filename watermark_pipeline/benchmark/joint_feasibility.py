@@ -109,18 +109,18 @@ def repair(model, host, original, bits, hard, max_steps=24, extended_steps=80):
             if deadline_reached(): return None
             # Reflected splitting: projection in spectral coordinates followed
             # by a budget-feasible integer proximal step in spatial coordinates.
-            f = original + rfft2(u, norm='ortho', workers=1)
+            f = original + model.forward(u)
             # Periodic reselection is a heuristic nonconvex search, not a
             # projection onto a fixed convex set. Keep most steps fixed-cell.
             if adaptive and j and j % 10 == 0:
                 centres = select_cells(f,p,bits,guard,floors,ratios=(.85,1.,1.15))
             target = spectral_project(f,p,centres,guard,floors,phase_seed)
-            v = irfft2(target-original,s=host.shape[:2],norm='ortho',workers=1)
+            v = model.inverse(target-original)
             desired = 2*v-u
             y, actual, clip = budget_realization(host,desired,hard)
             if adaptive: y,actual = refill_budget(host,desired,y,actual,hard)
             field = (y.sum(axis=2,dtype=np.uint16).astype(float)-hostsum)/ROOT3
-            observed = spectrum(y); z = abs(observed[ix])/scales(observed,p)
+            observed = model.spectrum(y); z = abs(observed[ix])/scales(observed,p)
             err = int(np.count_nonzero(parity(z,p.delta)!=bits)); attempts += 1
             initial = err if j==0 else initial
             if err == 0 and actual <= hard and rgb_sse(host,y)<=hard and np.array_equal(parity(model.observe(y),p.delta),bits):

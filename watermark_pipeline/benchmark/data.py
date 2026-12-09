@@ -7,7 +7,6 @@ import hashlib,json,zipfile
 import numpy as np
 from PIL import Image, ImageOps
 from watermark_pipeline.shared.io import load_watermark_binary
-from .proposal import balanced
 
 SOURCES={'div2k':'https://data.vision.ee.ethz.ch/cvl/DIV2K/DIV2K_valid_HR.zip','coco':'https://images.cocodataset.org/zips/val2017.zip'}
 
@@ -114,13 +113,32 @@ def prepare(root,output,download=False,negatives=1000,seed=42,dev_per_source=20,
         # Explicit local pilot: disjoint but not publication-sized; never pretend full data.
         originals=records[:]; records=[]; seen.clear()
         for i,r in enumerate(originals): add('bundled',r['path'], 'development' if i<3 else 'negative_calibration' if i==3 else 'negative_test' if i==4 else 'test')
-    manifest={'seed':seed,'mode':'expanded' if download else 'local_pilot','hosts':records,'source_urls':SOURCES if download else {}}
+    manifest={'seed':seed,'mode':'expanded' if download else 'local_pilot','hosts':records,'source_urls':SOURCES if download else {},'payload_protocol':PAYLOAD_PROTOCOL,'watermarks':payload_manifest(root)}
     (out/'manifest.json').write_text(json.dumps(manifest,indent=2)); return manifest
 
-def payloads(root,host_id,seed):
-    paths=sorted((Path(root)/'data/watermark').glob('*.png'))
-    if len(paths)<2: raise RuntimeError('Two bundled logos required')
-    pool=[('logo1',load_watermark_binary(paths[0])),('logo2',load_watermark_binary(paths[1])),('random1',balanced(seed)),('random2',balanced(seed+1))]
-    if host_id=='bundled_reference': return pool[:2]
-    k=int(hashlib.sha256(host_id.encode()).hexdigest(),16)%2
-    return [pool[k],pool[2+k]]
+WATERMARK_FILES = (('logo1', 'Cc.logo.circle.png'), ('logo2', 'wm.png'))
+PAYLOAD_PROTOCOL = 'original_two_logos_v1'
+
+def payloads(root, host_id=None, seed=42, all_patterns=False):
+    """The two repository watermark assets; no synthetic substitutes.
+
+    Legacy arguments remain accepted for callers but requesting extra patterns
+    is an error. The identifiers and bytes are independent of host and seed.
+    """
+    if all_patterns:
+        raise ValueError('Only the two original manuscript watermark assets are supported')
+    result=[]
+    for label, name in WATERMARK_FILES:
+        path=Path(root)/'data'/'watermark'/name
+        if not path.is_file(): raise FileNotFoundError(path)
+        wm=load_watermark_binary(path)
+        if wm.shape!=(64,64) or not np.all((wm==0)|(wm==255)) or len(np.unique(wm))!=2:
+            raise ValueError(f'Invalid binary watermark: {path}')
+        result.append((label,wm))
+    if np.array_equal(result[0][1],result[1][1]): raise ValueError('Duplicate watermark bitmaps')
+    return result
+
+def payload_manifest(root):
+    return [{'id':label,'file':name,'file_sha256':sha(Path(root)/'data'/'watermark'/name),
+             'watermark_sha256':hashlib.sha256(np.packbits(wm.ravel()>0).tobytes()).hexdigest(),
+             'payload_bits':wm.size} for (label,name),(_,wm) in zip(WATERMARK_FILES,payloads(root))]

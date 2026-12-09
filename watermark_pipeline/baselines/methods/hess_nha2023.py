@@ -105,6 +105,7 @@ class HessNha2023Key:
     embed_channels: tuple[int, ...] = (2,)
     mode: str = "adapt"
     stats: dict[str, Any] = field(default_factory=dict)
+    layout: str = "tile"
 
 
 class HessNha2023Hessenberg:
@@ -136,8 +137,11 @@ class HessNha2023Hessenberg:
         block_size: int = BLOCK_SIZE,
         wm_size: int = WM_SIZE,
         embed_channels: tuple[int, ...] | list[int] | None = None,
+        layout: str = "tile",
     ):
         self.mode = str(mode).lower().strip()
+        self.layout = str(layout)
+        if self.layout not in ("tile","sequential"): raise ValueError("Unknown Hessenberg payload layout")
         if quantization_step is None:
             self.quantization_step = PAPER_T if self.mode in {"paper", "original", "original-rerun"} else ADAPT_T
         else:
@@ -160,7 +164,9 @@ class HessNha2023Hessenberg:
                 raise ValueError(f"RGB channel index must be 0, 1, or 2; got {ch}")
         self.arnold_period = _arnold_period(self.wm_size)
 
-    def _bit_for_block(self, br: int, bc: int, wm_scr01: np.ndarray) -> int:
+    def _bit_for_block(self, br: int, bc: int, wm_scr01: np.ndarray, columns: int = 128) -> int:
+        if self.layout == "sequential":
+            return int(wm_scr01.ravel()[(br*columns+bc) % wm_scr01.size])
         return int(wm_scr01[br % self.wm_size, bc % self.wm_size])
 
     def embed(self, host_rgb: np.ndarray, watermark_binary: np.ndarray):
@@ -191,7 +197,7 @@ class HessNha2023Hessenberg:
             y = br * self.block_size
             for bc in range(bc_count):
                 x = bc * self.block_size
-                bit = self._bit_for_block(br, bc, wm_scr01)
+                bit = self._bit_for_block(br, bc, wm_scr01, bc_count)
                 block_changed = False
 
                 for ch in self.embed_channels:
@@ -246,6 +252,7 @@ class HessNha2023Hessenberg:
             embed_channels=self.embed_channels,
             mode=self.mode,
             stats=stats,
+            layout=self.layout,
         )
         return out, key
 
@@ -295,8 +302,13 @@ class HessNha2023Hessenberg:
         wm_scr_rec = np.zeros((wm_size, wm_size), dtype=np.uint8)
         for i in range(wm_size):
             for j in range(wm_size):
-                votes = bits_block[i::wm_size, j::wm_size].ravel()
-                confs = conf_block[i::wm_size, j::wm_size].ravel()
+                if getattr(key,'layout','tile')=='sequential':
+                    index=i*wm_size+j
+                    votes=bits_block.ravel()[index::wm_size**2]
+                    confs=conf_block.ravel()[index::wm_size**2]
+                else:
+                    votes = bits_block[i::wm_size, j::wm_size].ravel()
+                    confs = conf_block[i::wm_size, j::wm_size].ravel()
                 if votes.size == 0:
                     wm_scr_rec[i, j] = 0
                     continue
@@ -330,16 +342,20 @@ class HessNha2023Hessenberg:
         near=(np.minimum(z,t-z)<1e-8)|(abs(z-t/2)<1e-8)
         for i in np.flatnonzero(near): h[i]=linalg.hessenberg(blocks[i],calc_q=False,check_finite=False)[1,1]
         z=np.mod(h,t).reshape(br,bc); b=z>=t/2; conf=abs(z-t/2); shape=(br//n,n,bc//n,n); count=br*bc//(n*n)
-        ones=b.reshape(shape).sum(axis=(0,2)); c1=np.where(b,conf,0).reshape(shape).sum(axis=(0,2)); c0=np.where(b,0,conf).reshape(shape).sum(axis=(0,2))
+        sequential=getattr(key,'layout','tile')=='sequential'
+        if sequential:
+            ones=b.reshape(-1,n,n).sum(axis=0); c1=np.where(b,conf,0).reshape(-1,n,n).sum(axis=0); c0=np.where(b,0,conf).reshape(-1,n,n).sum(axis=0)
+        else:
+            ones=b.reshape(shape).sum(axis=(0,2)); c1=np.where(b,conf,0).reshape(shape).sum(axis=(0,2)); c0=np.where(b,0,conf).reshape(shape).sum(axis=(0,2))
         rec=(ones>count/2)|((ones==count/2)&(c1>=c0))
         # Confidence ties can differ at roundoff scale; reproduce the original
         # scalar accumulation for precisely those watermark positions.
         for i,j in np.argwhere((ones==count/2)&(abs(c1-c0)<1e-7)):
             vals=[]
-            for r in range(i,br,n):
-                for c in range(j,bc,n):
-                    h22=linalg.hessenberg(blocks[r*bc+c],calc_q=False,check_finite=False)[1,1]
-                    vals.append(_extract_bit_h22(h22,t))
+            positions=range(i*n+j,br*bc,n*n) if sequential else (r*bc+c for r in range(i,br,n) for c in range(j,bc,n))
+            for index in positions:
+                h22=linalg.hessenberg(blocks[index],calc_q=False,check_finite=False)[1,1]
+                vals.append(_extract_bit_h22(h22,t))
             bits=np.array([q[0] for q in vals]); cs=np.array([q[1] for q in vals]); oo=np.sum(bits==1)
             rec[i,j]=oo>count/2 or (oo==count/2 and np.sum(cs[bits==1])>=np.sum(cs[bits==0]))
         return (_descramble(rec.astype(np.uint8),key.arnold_iter,key.arnold_period)*255)[:key.watermark_shape[0],:key.watermark_shape[1]]

@@ -14,6 +14,16 @@ def allocation(s,c0,c1,c2):
 def cost(s,c0,c1,c2):
     a,b,c=allocation(s,c0,c1,c2);return a*a+b*b+c*c
 @njit(cache=True)
+def marginal_cost(s,c0,c1,c2):
+    """Exact C(s)-C(s-1) for 1 <= s <= sum(caps), by water filling."""
+    a=min(c0,c1,c2); c=max(c0,c1,c2); b=c0+c1+c2-a-c
+    k=s-1
+    if k<3*a: q=k//3
+    elif k<a+2*b: q=(k-a)//2
+    else: q=k-a-b
+    return 2*q+1
+
+@njit(cache=True)
 def proximal(host,field,price):
     h,w,_=host.shape;out=np.empty_like(host);sse=0;clipped=0
     for i in range(h):
@@ -24,7 +34,7 @@ def proximal(host,field,price):
             low=0;high=min(maxs,int(np.ceil(u)))
             while low<high:
                 s=(low+high+1)//2
-                marginal=2*s-1-2*u+price*(cost(s,c0,c1,c2)-cost(s-1,c0,c1,c2))
+                marginal=2*s-1-2*u+price*marginal_cost(s,c0,c1,c2)
                 if marginal<=0:low=s
                 else:high=s-1
             d0,d1,d2=allocation(low,c0,c1,c2);sse+=d0*d0+d1*d1+d2*d2

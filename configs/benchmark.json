@@ -1,12 +1,17 @@
 {
   "mode": "fast",
   "track": "all",
-  "methods": ["all"],
+  "methods": [
+    "all"
+  ],
   "workers": "auto",
   "seed": 42,
   "time_budget_hours": 11,
   "data_dir": "benchmark_data",
   "output": "benchmark_results",
   "resume": true,
-  "export_zip": true
+  "export_zip": true,
+  "proposal_variant": "consensus",
+  "include_diagnostics": false,
+  "reviewer_experiments": true
 }

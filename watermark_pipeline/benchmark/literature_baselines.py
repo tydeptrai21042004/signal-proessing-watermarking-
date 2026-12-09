@@ -3,7 +3,7 @@ All methods accept and return the common 512x512 RGB / 4096-bit protocol.
 See docs/baseline_references.md for adaptations and receiver contracts.
 """
 import numpy as np
-from scipy.fft import dctn, idctn, rfft2, irfft2
+from scipy.fft import dctn, idctn, rfft2, irfft2, fft2, ifft2
 from .attacks import normalize
 from watermark_pipeline.baselines.methods.hess_nha2023 import _arnold_index
 
@@ -146,7 +146,7 @@ class HamidiDFTDCT:
     This capacity adaptation is not the original full-spectrum configuration.
     """
     method_id='hamidi_dft_dct2018'; name='DFT-DCT (capacity adaptation)'; is_blind=True
-    def __init__(self,delta=12.,seed=1701):
+    def __init__(self,delta=18.75,seed=1701,rounds=24):
         self.delta=float(delta); self.seed=int(seed)
         if self.delta<=0: raise ValueError('Positive spread strength required')
         self.positions=[[(1,3),(2,2),(3,1),(0,4),(4,0),(2,3),(3,2),(1,4)],[(4,1),(0,5),(5,0),(2,4),(4,2),(1,5),(5,1),(3,3)]]
@@ -155,7 +155,7 @@ class HamidiDFTDCT:
             # Two balanced, orthogonal +/-1 codewords.
             a=np.array([1,1,1,1,-1,-1,-1,-1]); b=np.array([1,1,-1,-1,1,1,-1,-1]); perm=rng.permutation(8)
             self.pn.append(np.stack([a[perm],b[perm]]))
-        self.perm=_arnold_index(64,10)
+        self.perm=_arnold_index(64,int(rounds))
     def _analysis(self,image):
         x=normalize(image); y=_rgb_luma(x); f=rfft2(y,norm='ortho',workers=1); a=abs(f); s=dctn(_blocks(a[:,1:257],8),axes=(-2,-1),norm='ortho'); return x,y,f,a,s
     def embed(self,host,wm):
@@ -172,3 +172,30 @@ class HamidiDFTDCT:
         for j,positions in enumerate(self.positions):
             v=np.stack([s[:,u,k] for u,k in positions],axis=1); scores.append(np.argmax(v@self.pn[j].T,axis=1))
         return _image(np.stack(scores,axis=1).ravel()[self.perm])
+
+
+class HamidiFullSpectrumCheck(HamidiDFTDCT):
+    """Algorithms 1–2, one PN-coded bit per full 8x8 magnitude block.
+
+    The source does not specify how independent modifications preserve Hermitian
+    symmetry. We take the real inverse DFT (orthogonal projection to real image)
+    and measure the residual. This is a source-shaped check, not certified
+    author-code equivalence. It is never an additional ranked method.
+    """
+    name='Hamidi full-spectrum source-structure check'
+    def _analysis(self,image):
+        x=normalize(image); y=_rgb_luma(x); f=fft2(y,norm='ortho',workers=1)
+        a=abs(f); s=dctn(_blocks(a,8),axes=(-2,-1),norm='ortho')
+        return x,y,f,a,s
+    def embed(self,host,wm):
+        x,y,f,a,s=self._analysis(host); b=_bits(wm); scrambled=np.empty_like(b); scrambled[self.perm]=b
+        for k,(u,v) in enumerate(self.positions[0]): s[:,u,v]+=self.delta*self.pn[0][scrambled,k]
+        # Equation 13, followed by real-valued image realization.
+        mag=_unblocks(idctn(s,axes=(-2,-1),norm='ortho'),512,512)
+        phase=np.divide(f,a,out=np.ones_like(f),where=a>0)
+        raw=ifft2(mag*phase,norm='ortho',workers=1)
+        self.imaginary_energy=float(np.sum(raw.imag**2))
+        return _synthesize(x,y,raw.real),None
+    def extract(self,image,key=None,*,host_rgb=None):
+        s=self._analysis(image)[-1]; v=np.stack([s[:,u,k] for u,k in self.positions[0]],axis=1)
+        return _image(np.argmax(v@self.pn[0].T,axis=1)[self.perm])

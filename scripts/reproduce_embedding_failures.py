@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 import numpy as np,pandas as pd
 from watermark_pipeline.benchmark.data import host_image,payloads,sha
-from watermark_pipeline.benchmark.proposal import Profile,Proposal,rgb_sse,gate_policy
+from watermark_pipeline.benchmark.proposal import Profile,Proposal,rgb_sse,gate_policy,balanced
 from watermark_pipeline.benchmark.optimization import energy_budget
 from watermark_pipeline.shared.metrics import ber,nc,psnr
 
@@ -18,13 +18,14 @@ def main():
     ref=ROOT/'validation/revision';profile=Profile.load(ref/'reference_profile.json');profile.metadata.update(integer_correction=True,direct_repair=True,joint_feasibility=True);spec=json.loads((ref/('historical_test_hosts.json' if args.all_original else 'failed_cases.json')).read_text());rows=[]
     for h in spec:
         path=(ROOT/'data/host' if h['dataset']=='bundled' else args.data_dir/h['dataset'])/Path(h['path']).name
-        for label in h.get('payloads',[k for k,_ in payloads(ROOT,h['id'],42)]):
+        legacy_index=int(hashlib.sha256(h['id'].encode()).hexdigest(),16)%2
+        for label in h.get('payloads',[f'logo{legacy_index+1}',f'random{legacy_index+1}']):
             row={'host':h['id'],'payload':label,'status':'failed'};t=time.perf_counter()
             try:
                 if sha(path)!=h['sha256']:raise ValueError('File hash mismatch')
                 x=host_image(path)
                 if hashlib.sha256(x.tobytes()).hexdigest()!=h['pixel_sha256']:raise ValueError('Normalized pixel hash mismatch')
-                w=dict(payloads(ROOT,h['id'],42))[label];row['payload_sha256']=hashlib.sha256(w.tobytes()).hexdigest();m=Proposal(profile);y,_=m.embed(x,w)
+                w={**dict(payloads(ROOT,h['id'],42)), 'random1':balanced(42),'random2':balanced(43)}[label];row['payload_sha256']=hashlib.sha256(w.tobytes()).hexdigest();m=Proposal(profile);y,_=m.embed(x,w)
                 buf=io.BytesIO();Image.fromarray(y).save(buf,format='PNG');buf.seek(0);y=np.asarray(Image.open(buf).convert('RGB'));pred=m.extract(y);sse=rgb_sse(x,y)
                 certified=bool(sse<=energy_budget(50.2) and np.array_equal(pred,w))
                 row.update(image_generated=True,clean_exact=bool(np.array_equal(pred,w)),requested_psnr_met=bool(sse<=energy_budget(50.2)),integer_certified=certified,gate_policy=gate_policy(),relaxed_fallback=m.last_audit.get('relaxed_fallback',False),strict_rejection_reason=m.last_audit.get('strict_rejection_reason',''))

@@ -13,7 +13,7 @@ from .workflows import operational24,Engine,Workflow,pixel_hash
 from .proposal import Profile,Proposal
 from .qim import QIM
 from .recent_baselines import CAMDQIM,HahnDM
-from .data import host_image,payloads,sha
+from .data import host_image,payloads,sha,payload_manifest
 from .detection import evaluate
 from .sources import SOURCES
 
@@ -23,7 +23,7 @@ NEW_BASELINES=FAST_METHODS[1:]
 NULL_COMPATIBLE={'proposal','dc_dm','hahn_dm2026','interblock_dct2023','hamidi_dft_dct2018'}
 
 def profile_identity(p):
-    return {'indices':p.indices.tolist(),'delta':p.delta.tolist(),'down':p.down.tolist(),'up':p.up.tolist(),'chart':p.metadata.get('chart','global'),'band_units':p.metadata.get('band_units'),'objective':p.metadata.get('objective','fixed'),'budget_fraction':p.metadata.get('budget_fraction'),'target_psnr':p.metadata.get('target_psnr'),'projection_geometry':p.metadata['projection_geometry'],'integer_correction':p.metadata.get('integer_correction',False),'direct_repair':p.metadata.get('direct_repair',True),'joint_feasibility':p.metadata.get('joint_feasibility',True),'baseline_parameters':p.metadata.get('baseline_parameters',{})}
+    return {'spectral_basis':p.metadata.get('spectral_basis','global_fft'),'channel_consensus':p.metadata.get('channel_consensus',False),'consensus_channels':p.metadata.get('consensus_channels','individual'),'indices':p.indices.tolist(),'delta':p.delta.tolist(),'down':p.down.tolist(),'up':p.up.tolist(),'chart':p.metadata.get('chart','global'),'band_units':p.metadata.get('band_units'),'objective':p.metadata.get('objective','fixed'),'budget_fraction':p.metadata.get('budget_fraction'),'target_psnr':p.metadata.get('target_psnr'),'projection_geometry':p.metadata['projection_geometry'],'integer_correction':p.metadata.get('integer_correction',False),'direct_repair':p.metadata.get('direct_repair',True),'joint_feasibility':p.metadata.get('joint_feasibility',True),'baseline_parameters':p.metadata.get('baseline_parameters',{})}
 
 def stable(x): return hashlib.sha256(json.dumps(x,sort_keys=True,default=str).encode()).hexdigest()
 
@@ -48,11 +48,13 @@ def make_baseline(mid,params=None):
     factories={
         'dc_dm':(QIM,{'spread':False,'delta':24.,'alpha':.75}),
         'camd_qim2024':(CAMDQIM,{}),'hahn_dm2026':(HahnDM,{}),
-        'hess_nha2023':(HessNha2023Hessenberg,{}),
+        'hess_nha2023':(HessNha2023Hessenberg,{'quantization_step':65.,'alpha':3.2,'layout':'sequential'}),
         'entropy_lqim2018':(EntropyLQIM,{}),'interblock_dct2023':(InterblockDCT,{}),
         'hamidi_dft_dct2018':(HamidiDFTDCT,{})}
     factory, defaults=factories[mid]; config={**defaults,**(params or {})}
-    m=factory(**config); m.benchmark_parameters=config
+    import inspect
+    recorded={k:v.default for k,v in inspect.signature(factory).parameters.items() if v.default is not inspect.Parameter.empty}
+    m=factory(**config); m.benchmark_parameters={**recorded,**config}
     return m
 
 def methods(ids,profile):
@@ -136,10 +138,15 @@ def _init_worker(profile,ids,variants):
 def _evaluate_task(task):
     h,wid,wm,mid,method_profile,ek,pending,out,config_id,seed=task
     profile=_WORKER['profile']; method=_WORKER['methods'][mid]; engine=_WORKER['engine']; host=host_image(h['path'])
+    host_digest=pixel_hash(host)
+    if h.get('pixel_sha256') and host_digest!=h['pixel_sha256']: raise RuntimeError('Normalized host pixels changed: '+h['id'])
+    if wm.shape!=(64,64) or wm.dtype!=np.uint8 or not np.all((wm==0)|(wm==255)): raise ValueError('Common payload must be exactly 4096 binary uint8 bits')
+    watermark_digest=hashlib.sha256(np.packbits(to_bits(wm)).tobytes()).hexdigest()
     def embed():
         start=time.perf_counter(); target=syn=clipped=energy=None
-        if isinstance(method,Proposal): marked,target,clipped,energy=method._embed(host,wm); key=None
-        else: marked,key=method.embed(host,wm)
+        if isinstance(method,Proposal): marked,target,clipped,energy=method._embed(host.copy(),wm.copy()); key=None
+        else: marked,key=method.embed(host.copy(),wm.copy())
+        if marked.shape!=host.shape or marked.dtype!=np.uint8: raise ValueError('Common marked-image interface mismatch')
         elapsed=(time.perf_counter()-start)*1000
         cert_start=time.perf_counter()
         if target is not None: syn=method.observe(marked)-target
@@ -153,7 +160,8 @@ def _evaluate_task(task):
     truth=to_bits(wm); truth_hex=np.packbits(truth).tobytes().hex()
     rows=[]
     for t,c,cid in pending:
-        row={'id':cid,'config_id':config_id,'method':mid,'source_doi':SOURCES[mid][0] if mid in SOURCES else None,'access':access(mid),'dataset':h['dataset'],'host':h['id'],'payload':wid,'track':t,'case':c.id,'family':c.family,'condition':repr(c),'seed':seed,'profile_id':method_profile,'outcome':getattr(c,'outcome','recover'),'calibration_seen':c.id in profile.metadata.get('calibration_conditions',profile.metadata.get('calibration_workflows',[])),'status':'failed'}
+        attack_seed=int(stable([h['id'],wid,c.id,seed])[:8],16)
+        row={'id':cid,'config_id':config_id,'method':mid,'source_doi':SOURCES[mid][0] if mid in SOURCES else None,'access':access(mid),'dataset':h['dataset'],'host':h['id'],'payload':wid,'host_pixel_sha256':host_digest,'watermark_sha256':watermark_digest,'payload_bits':int(wm.size),'attack_seed':attack_seed,'track':t,'case':c.id,'family':c.family,'condition':repr(c),'seed':seed,'profile_id':method_profile,'outcome':getattr(c,'outcome','recover'),'calibration_seen':c.id in profile.metadata.get('calibration_conditions',profile.metadata.get('calibration_workflows',[])),'status':'failed'}
         try:
             if err: raise RuntimeError(err)
             def extract(img): return method.extract(img,key,host_rgb=host if access(mid).startswith('non_blind') else None)
@@ -166,18 +174,19 @@ def _evaluate_task(task):
             last_stage=[]
             def stage(img):
                 y=normalize(img); pred,diag,extms=measured(y); last_stage[:]=[pred,diag,extms]
-                return {'ber':ber(wm,pred),'psnr_to_host':psnr(host,y),**diag}
-            y,trace=apply(engine,marked,t,c,int(stable([h['id'],wid,c.id,seed])[:8],16),stage if t in {'operational','diagnostics'} else None)
+                return {'ber':ber(wm,pred),'nc':nc(wm,pred),'ncc':ncc(wm,pred),'psnr_to_host':psnr(host,y),**diag}
+            y,trace=apply(engine,marked,t,c,attack_seed,stage if t in {'operational','diagnostics'} else None)
             yn=normalize(y)
             # Engine's final stage callback receives the exact returned pixels.
             pred,diag,extms=last_stage if last_stage else measured(yn)
+            if pred.shape!=wm.shape or not np.all((pred==0)|(pred==255)): raise ValueError('Nonbinary or incorrectly shaped recovered watermark')
             b=ber(wm,pred); distortion=mse(host,yn); case_psnr=float("inf") if distortion==0 else float(10*math.log10(255.0**2/distortion)); row.update(status='complete',attack_input_sha256=pixel_hash(marked),attack_output_sha256=pixel_hash(y),receiver_input_sha256=pixel_hash(yn),attack_changed=bool(pixel_hash(marked)!=pixel_hash(y)),ber=b,nc=nc(wm,pred),ncc=ncc(wm,pred),bit_accuracy=1-b,exact_recovery=int(b==0),recovery=int(b<=.1),psnr=case_psnr,ssim=ssim(host,yn),mse=distortion,clean_psnr=clean_psnr,clean_ssim=clean_ssim,detector_key_pickle_bytes=key_bytes,embed_ms=embms,extract_ms=extms,trace=trace,prediction=np.packbits(to_bits(pred)).tobytes().hex(),truth=truth_hex,native_height=y.shape[0],native_width=y.shape[1])
             if target is not None:
                 centres=np.floor(target/method.profile.delta+.5)*method.profile.delta
                 from .optimization import energy_budget
                 md=method.profile.metadata
                 continuous_budget=audit['effective_continuous_budget'] if md.get('objective','fixed')!='fixed' else None
-                row.update(diag,**audit,certification_ms=cert_ms,continuous_budget=continuous_budget,continuous_feasible=None if continuous_budget is None else int(spectral_sse<=audit['effective_continuous_budget']+1e-6),synthesis_clipped=clipped,clean_feasible=int(np.array_equal(method.decode_coordinates(target+syn),wm)),target_psnr=method.profile.metadata.get('target_psnr'),distortion_feasible=int(clean_psnr>=method.profile.metadata.get('target_psnr',0)),spectral_energy_kind='realized_achromatic' if audit.get('joint_feasibility') else 'continuous_target',ideal_spectral_sse=spectral_sse,actual_clean_rgb_sse=float(mse(host,marked)*host.size),synthesis_coordinate_sse=float(2*np.sum(syn**2)))
+                row.update(diag,**audit,certification_ms=cert_ms,continuous_budget=continuous_budget,continuous_feasible=None if continuous_budget is None else int(spectral_sse<=audit['effective_continuous_budget']+1e-6),synthesis_clipped=clipped,clean_feasible=int(np.array_equal(method.decode_coordinates(target+syn),wm)),target_psnr=method.profile.metadata.get('target_psnr'),distortion_feasible=int(clean_psnr>=method.profile.metadata.get('target_psnr',0)),spectral_energy_kind='realized_achromatic' if audit.get('diagnostic_target')=='realized_integer_spectrum' else 'continuous_target',ideal_spectral_sse=spectral_sse,actual_clean_rgb_sse=float(mse(host,marked)*host.size),synthesis_coordinate_sse=float(2*np.sum(syn**2)))
                 if t=='clean':
                     margin=np.minimum(target-centres+method.profile.delta/2,centres+method.profile.delta/2-target)/(method.profile.delta/2)
                     row.update({f'vulnerable_{i:02d}':float(np.mean(margin<=i/10)) for i in range(1,11)})
@@ -188,6 +197,7 @@ def _evaluate_task(task):
     return rows
 
 def run(root,manifest,profile,out,ids,track='all',seed=42,max_hosts=None,case_limit=None,variants=None,workers=1,condition_ids=None):
+    if 'watermarks' in manifest and manifest['watermarks']!=payload_manifest(root): raise ValueError('Watermark assets do not match the frozen manifest')
     store=Store(out); code=code_hash(); env_id=stable(environment()); profile_id=stable(profile_identity(profile)); config_id=stable([code,profile_id,seed,stable(manifest),environment()]); scope=store.out/'run_identity.json'; run_identity={'config_id':config_id,'code_sha256':code,'public_profile_sha256':profile_id,'seed':seed,'manifest_sha256':stable(manifest),'dataset_mode':manifest['mode'],'environment':environment()}
     if scope.exists() and json.loads(scope.read_text())!=run_identity: raise RuntimeError('Run identity changed; use a new output directory to prevent mixing results')
     atomic_json(scope,run_identity); allmethods=variants or methods(ids,profile); cond=conditions(track)
@@ -276,7 +286,7 @@ def report(store,config_id=None):
         for i in range(1,4):
             a,b,s1,s2=[s.get(f'D{i}{x}') for x in ['a','b','s1','s2']]
             if None not in (a,b,s1,s2): interactions.append({'method':mid,'host':h,'payload':wid,'pair':i,'order_gap':abs(a-b),'interaction_a':a-max(s1,s2),'interaction_b':b-max(s1,s2)})
-    pd.DataFrame(interactions).to_csv(out/'order_interaction.csv',index=False)
+    if interactions: pd.DataFrame(interactions).to_csv(out/'order_interaction.csv',index=False)
 
 def _negative_task(task):
     h,cond,out,seed,code,env_id,profile_id,refs=task
@@ -319,7 +329,7 @@ def run_detection(root,manifest,profile,out,ids,seed=42,case_limit=None,workers=
     cond=[(t,c) for t,c in conditions('all') if condition_ids is None or c.id in condition_ids][:case_limit]
     atomic_json(report_dir/'detection_scope.json',{'included':public,'excluded':excluded,'conditions':[c.id for _,c in cond],'exclusion_reason':'Embedding-dependent receiver information or unsupported native null protocol; do not compare incompatible detector access'})
     code=code_hash(); profile_id=stable(profile_identity(profile)); env_id=stable(environment())
-    refs=dict(payloads(root,'bundled_reference',seed)); refs.update(random1=balanced(seed),random2=balanced(seed+1))
+    refs=dict(payloads(root,'bundled_reference',seed))
     (store.out/'negative_cache').mkdir(exist_ok=True)
     negative_hosts=[h for h in manifest['hosts'] if h['split'] in {'negative_calibration','negative_test'}]
     if negative_limit is not None:
@@ -373,5 +383,5 @@ def run_detection(root,manifest,profile,out,ids,seed=42,case_limit=None,workers=
         merged=positives.merge(dt,on=['method','track','case','payload'],how='left'); merged['outcome_satisfied']=np.where(merged.outcome=='recover',merged.recovery,np.where(merged.target_resolvable==True,(merged.bit_accuracy>merged.threshold).astype(float),np.nan)); merged[['id','method','track','case','payload','outcome','outcome_satisfied']].to_csv(report_dir/'outcome_results.csv',index=False)
 
 def ablations(profile):
-    names={'fixed_reference':'A01_fixed_reference','radial_reference':'A02_radial_reference','point_coset':'A03_point_coset','guarded_qim':'A04_guarded_qim','single_attack_calibration':'A05_single_attack_calibration','integer_repair_disabled':'A06_integer_repair_disabled','free_frequency_disabled':'A07_free_frequency_disabled'}
+    names={'fixed_reference':'A01_fixed_reference','radial_reference':'A02_radial_reference','point_coset':'A03_point_coset','guarded_qim':'A04_guarded_qim','single_attack_calibration':'A05_single_attack_calibration','integer_repair_disabled':'A06_integer_repair_disabled','free_frequency_disabled':'A07_free_frequency_disabled','consensus_disabled':'A08_consensus_disabled'}
     return {'proposal':Proposal(profile),**{names[k]:Proposal(Profile(**v)) for k,v in profile.metadata['ablation_profiles'].items()}}

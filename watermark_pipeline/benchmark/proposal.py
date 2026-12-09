@@ -2,9 +2,10 @@
 from dataclasses import dataclass
 from pathlib import Path
 import json
+from copy import deepcopy
 import os
 import numpy as np
-from scipy.fft import rfft2, irfft2
+from scipy.fft import rfft2, irfft2, rfft, fft
 from .attacks import normalize, normal60, apply_normal
 from .workflows import operational24
 from .optimization import energy_budget, optimal_margin, optimal_log_margins, integrated_vulnerability, optimal_quadratic_margins
@@ -39,6 +40,15 @@ def spectrum(image):
     x=np.asarray(image)
     if x.shape!=(512,512,3) or x.dtype!=np.uint8: x=normalize(x)
     return rfft2((x[...,0].astype(np.uint16)+x[...,1]+x[...,2]).astype(np.float64)/ROOT3,norm='ortho',workers=1)
+
+@njit(cache=True)
+def _rgb_sum_float32(x):
+    out=np.empty(x.shape[:2],np.float32)
+    for i in range(x.shape[0]):
+        for j in range(x.shape[1]):
+            out[i,j]=int(x[i,j,0])+int(x[i,j,1])+int(x[i,j,2])
+    return out
+
 
 def coordinates(image,indices):
     return normalized_coordinates(spectrum(image),indices)
@@ -105,7 +115,8 @@ class Profile:
     up: np.ndarray
     metadata: dict
     def __post_init__(self):
-        self.indices=np.asarray(self.indices,dtype=int)
+        self.metadata=deepcopy(self.metadata)
+        self.indices=np.array(self.indices,dtype=int,copy=True)
         self.delta=np.broadcast_to(np.asarray(self.delta,float),(L,)).copy()
         self.down=np.broadcast_to(np.asarray(self.down,float),(L,)).copy()
         self.up=np.broadcast_to(np.asarray(self.up,float),(L,)).copy()
@@ -116,9 +127,15 @@ class Profile:
             if units.shape!=(8,) or not np.all(np.isfinite(units)) or np.any(units<=0): raise ValueError('Invalid public band units')
             if np.any(_BAND_MASK[tuple(self.indices.T)]): raise ValueError('Carrier bank overlaps band reference')
             self._band_units=units
+            self._max_fft_column=int(max(self.indices[:,1].max(),_REFS[:,1].max()))
         self._band_groups=np.searchsorted(_EDGES,_radius(self.indices))
         self._index_tuple=tuple(self.indices.T)
         self._carrier_groups=tuple(np.flatnonzero(self._band_groups==g) for g in range(8))
+        self.metadata.setdefault('spectral_basis','global_fft')
+        self.metadata.setdefault('channel_consensus',False)
+        if self.metadata['spectral_basis'] not in ('global_fft','mode_local16'): raise ValueError('Unknown spectral basis')
+        if self.metadata['spectral_basis']=='mode_local16' and (self.metadata.get('chart')!='bandwise' or not np.array_equal(self.indices,_CARRIERS)): raise ValueError('Local chart requires fixed bandwise carrier bank')
+        if self.metadata['channel_consensus'] and (self.metadata['spectral_basis']!='mode_local16' or self.metadata.get('objective')!='geometric_mean' or self.metadata.get('projection_geometry','conic')!='conic'): raise ValueError('Consensus requires local conic geometric mean profile')
         self.metadata.setdefault('projection_geometry', 'conic' if self.metadata.get('chart')=='bandwise' and self.metadata.get('objective','fixed')!='fixed' else 'fixed')
         if self.metadata['projection_geometry'] not in {'fixed','radial','conic'}: raise ValueError('Unknown projection geometry')
         if self.metadata['projection_geometry']!='fixed' and self.metadata.get('chart')!='bandwise': raise ValueError('Joint projection requires disjoint bandwise references')
@@ -129,7 +146,7 @@ class Profile:
             if not 0<float(self.metadata.get('budget_fraction',0))<=1 or not np.isfinite(float(self.metadata.get('target_psnr',np.nan))): raise ValueError('Invalid budget parameters')
         if not np.all(np.isfinite(self.delta+self.down+self.up)) or np.any(self.delta<=0) or np.any(self.down<=0) or np.any(self.up<=0) or np.any(self.down+self.up>self.delta+1e-12): raise ValueError('Invalid periods or margins')
     def as_dict(self):
-        return dict(indices=self.indices.tolist(),delta=self.delta.tolist(),down=self.down.tolist(),up=self.up.tolist(),metadata=self.metadata)
+        return dict(indices=self.indices.tolist(),delta=self.delta.tolist(),down=self.down.tolist(),up=self.up.tolist(),metadata=deepcopy(self.metadata))
     def save(self,path):
         p=Path(path); p.parent.mkdir(parents=True,exist_ok=True); p.write_text(json.dumps(self.as_dict(),sort_keys=True,allow_nan=False))
     @classmethod
@@ -192,6 +209,20 @@ def gate_policy():
 class Proposal:
     name='Proposed method'; method_id='proposal'; is_blind=True
     def __init__(self,profile): self.profile=profile
+    def forward(self,x):
+        if self.profile.metadata['spectral_basis']=='mode_local16':
+            from .local_fourier import forward
+            return forward(x)
+        return rfft2(x,norm='ortho',workers=1)
+    def inverse(self,z):
+        if self.profile.metadata['spectral_basis']=='mode_local16':
+            from .local_fourier import inverse
+            return inverse(z)
+        return irfft2(z,s=(512,512),norm='ortho',workers=1)
+    def spectrum(self,image):
+        x=np.asarray(image)
+        if x.shape!=(512,512,3) or x.dtype!=np.uint8:x=normalize(x)
+        return self.forward((x[...,0].astype(np.uint16)+x[...,1]+x[...,2]).astype(np.float64)/ROOT3)
     def targets(self,z,bits,a=None,budget=None):
         p=self.profile; objective=p.metadata.get('objective','fixed')
         if objective=='fixed': return project(z,bits,p.delta,p.down,p.up)
@@ -218,6 +249,24 @@ class Proposal:
         except InfeasibleEmbedding as exc:
             if gate_policy()!='relaxed': raise
             result=self._embed_relaxed(host,watermark,str(exc))
+        if self.profile.metadata['channel_consensus'] and self.last_audit.get('integer_certified'):
+            from .consensus import refine
+            x=normalize(host); marked, info=refine(self,x,watermark,result[0])
+            # The final diagnostic anchor is the actual clean coordinate vector,
+            # not the initial continuous target (which refinement may move).
+            target=self.observe_exact(marked); field=(marked.sum(2,dtype=np.uint16).astype(float)-x.sum(2,dtype=np.uint16).astype(float))/ROOT3
+            energy=float(np.sum(field*field)); hard=energy_budget(self.profile.metadata['target_psnr'])
+            if rgb_sse(x,marked)>hard or not np.array_equal(parity(target,self.profile.delta),(np.asarray(watermark).ravel()>0).astype(np.uint8)):
+                raise ArithmeticError('Final consensus certification failed')
+            self.last_audit.update(info,integer_certified=True,realized_clean_errors=0,
+                effective_continuous_budget=hard,effective_budget_fraction=1.,
+                fixed_reference_sse=None,projection_energy_saved=None,
+                diagnostic_target='realized_integer_spectrum')
+            # Preserve initial clipping only as an explicitly named audit field.
+            self.last_audit['initial_synthesis_clipped']=result[2]
+            result=(marked,target,0,energy)
+        if self.profile.metadata['channel_consensus'] and not self.last_audit.get('integer_certified'):
+            self.last_audit['consensus_skipped_reason']='initial_embedding_uncertified'
         self.last_audit.setdefault('gate_policy',gate_policy())
         self.last_audit.setdefault('relaxed_fallback',False)
         marked=result[0]; bits=(np.asarray(watermark).reshape(-1)>0).astype(np.uint8)
@@ -238,7 +287,7 @@ class Proposal:
         """
         p=self.profile; host=normalize(host); bits=(np.asarray(watermark).reshape(-1)>0).astype(np.uint8)
         if bits.size!=L: raise ValueError('4096 bits required')
-        s=spectrum(host); ix=p._index_tuple; val=s[ix]; mag=np.abs(val); a=scales(s,p); z=mag/a
+        s=self.spectrum(host); ix=p._index_tuple; val=s[ix]; mag=np.abs(val); a=scales(s,p); z=mag/a
         phase=np.divide(val,mag,out=np.ones_like(val),where=mag>0)
         adaptive=p.metadata.get('objective','fixed')!='fixed'
         hard=energy_budget(p.metadata['target_psnr']) if adaptive else None
@@ -266,7 +315,7 @@ class Proposal:
             elif geometry!='fixed':
                 effective_geometry='fixed_degenerate_reference'
             if not np.array_equal(parity(target,p.delta),bits): raise ArithmeticError('Relaxed projection parity mismatch')
-            field=irfft2(ds,s=(512,512),norm='ortho',workers=1)
+            field=self.inverse(ds)
             ratio=min(1.,np.sqrt(hard/max(energy,1e-12))) if adaptive else 1.
             for scale in sorted(set([1.,ratio,.85*ratio,.65*ratio]),reverse=True):
                 marked,clipped=integer_realization(host,field*scale)
@@ -285,7 +334,7 @@ class Proposal:
         if initial_errors and p.metadata.get('integer_correction',False):
             for j in range(12):
                 if deadline_reached(): break
-                current=spectrum(marked); cv=current[ix]; cm=np.abs(cv); ca=scales(current,p)
+                current=self.spectrum(marked); cv=current[ix]; cm=np.abs(cv); ca=scales(current,p)
                 observed=self.observe(marked); bad=parity(observed,p.delta)!=bits
                 if not np.any(bad): break
                 # Use the original prescribed interval when applicable; otherwise
@@ -294,7 +343,7 @@ class Proposal:
                 ct=project(cm/ca,bits,p.delta,gdown,gup)
                 cp=np.divide(cv,cm,out=np.ones_like(cv),where=cm>0)
                 correction=np.zeros_like(s); correction[ix]=np.where(bad,(ca*ct-cm)*cp,0.)
-                step=irfft2(correction,s=(512,512),norm='ortho',workers=1)
+                step=self.inverse(correction)
                 field=(marked.sum(axis=2,dtype=np.uint16).astype(float)-host.sum(axis=2,dtype=np.uint16).astype(float))/ROOT3
                 self.last_audit['correction_attempts']+=1
                 candidates=[]
@@ -317,7 +366,7 @@ class Proposal:
     def _embed_strict(self,host,watermark):
         p=self.profile; host=normalize(host); bits=(np.asarray(watermark).reshape(-1)>0).astype(np.uint8)
         if bits.size!=L: raise ValueError('4096 bits required')
-        s=spectrum(host); ix=p._index_tuple; val=s[ix]; mag=np.abs(val); a=scales(s,p); z=mag/a
+        s=self.spectrum(host); ix=p._index_tuple; val=s[ix]; mag=np.abs(val); a=scales(s,p); z=mag/a
         objective=p.metadata.get('objective','fixed')
         adaptive=objective!='fixed'
         hard=energy_budget(p.metadata['target_psnr']) if adaptive else None
@@ -355,7 +404,7 @@ class Proposal:
                 target=realized_target
                 if not np.array_equal(parity(target,p.delta),bits): raise ArithmeticError('Joint projection parity mismatch')
                 if energy>fixed_energy+1e-5 or (adaptive and energy>budget+1e-5): raise ArithmeticError('Joint projection exceeded continuous budget')
-            v=irfft2(ds,s=(512,512),norm='ortho',workers=1)
+            v=self.inverse(ds)
             marked,clipped=integer_realization(host,v)
             if not adaptive or rgb_sse(host,marked)<=hard:
                 observed=self.observe_exact(marked); errors=int(np.count_nonzero(parity(observed,p.delta)!=bits))
@@ -367,12 +416,12 @@ class Proposal:
                     for j in range(2):
                         audit['correction_attempts']+=1
                         bad=parity(observed,p.delta)!=bits
-                        current=spectrum(marked); cv=current[ix]; cm=np.abs(cv)
+                        current=self.spectrum(marked); cv=current[ix]; cm=np.abs(cv)
                         ca=scales(current,p); cp=np.divide(cv,cm,out=np.ones_like(cv),where=cm>0)
                         # Push erroneous carriers toward the original feasible
                         # interior target; account for realized reference scales.
                         correction=np.zeros_like(s); correction[ix]=np.where(bad,(ca*target-cm)*cp,0.)
-                        step=irfft2(correction,s=(512,512),norm='ortho',workers=1)
+                        step=self.inverse(correction)
                         field=(marked.sum(axis=2,dtype=np.uint16).astype(float)-host.sum(axis=2,dtype=np.uint16).astype(float))/ROOT3
                         candidate,cc=integer_realization(host,field+step)
                         if rgb_sse(host,candidate)>hard: break
@@ -413,13 +462,21 @@ class Proposal:
         return marked,target,self.observe(marked)-target,clipped
     def embed(self,host,watermark): return self._embed(host,watermark)[0],None
     def observe_exact(self,marked):
-        s=spectrum(marked); return np.abs(s[self.profile._index_tuple])/scales(s,self.profile)
+        s=self.spectrum(marked); return np.abs(s[self.profile._index_tuple])/scales(s,self.profile)
     def observe(self,marked):
         # Common factor cancels for nondegenerate public scales. Near parity
         # boundaries, use the original double-precision path.
         p=self.profile; x=np.asarray(marked)
         if x.shape!=(512,512,3) or x.dtype!=np.uint8:x=normalize(x)
-        f=rfft2((x[...,0].astype(np.uint16)+x[...,1]+x[...,2]).astype(np.float32),norm='ortho',workers=1)
+        if p.metadata['spectral_basis']=='mode_local16':
+            f=self.forward(_rgb_sum_float32(x))
+        elif p.metadata.get('chart','global')=='bandwise':
+            # DFT separability: all observed bins are in retained columns.
+            # Keep the original double-precision certification/fallback path.
+            v=rfft(_rgb_sum_float32(x),axis=1,norm='ortho',workers=1)
+            f=fft(np.ascontiguousarray(v[:,:p._max_fft_column+1]),axis=0,norm='ortho',workers=1)
+        else:
+            f=rfft2((x[...,0].astype(np.uint16)+x[...,1]+x[...,2]).astype(np.float32),norm='ortho',workers=1)
         if p.metadata.get('chart','global')=='bandwise':
             if np.any(raw_bands(f)/p._band_units<=2e-10):return self.observe_exact(x)
         elif not np.any(abs(f[_REFERENCE])>0):return self.observe_exact(x)
@@ -455,7 +512,7 @@ def _calibration_conditions(workflow_ids=None):
     if not workflows: raise ValueError('No calibration workflows')
     return normal,workflows
 
-def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=None):
+def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=None,variant="global",watermarks=None):
     """Freeze band units on development fit hosts; select period on disjoint
     development validation hosts. No test image participates in calibration.
     The continuous reserve is the tested pilot value, not an RGB theorem.
@@ -464,22 +521,33 @@ def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=N
     hosts=[normalize(x) for x in hosts]; order=np.random.default_rng(seed).permutation(len(hosts)); nv=max(1,len(hosts)//5)
     fit=[hosts[i] for i in order[nv:]]; val=[hosts[i] for i in order[:nv]]
     units=fit_units(fit); normal,workflows=_calibration_conditions(workflow_ids)
+    if variant not in ('global','consensus'): raise ValueError('Unknown proposal variant')
+    local=variant=='consensus'
+    if local:
+        from .local_fourier import MODE_UNIT_RATIOS
+        units=(np.asarray(units)*MODE_UNIT_RATIOS).tolist()
+    if watermarks is None:
+        from pathlib import Path
+        from .data import payloads
+        watermarks=[w for _,w in payloads(Path(__file__).resolve().parents[2])]
+    if len(watermarks)!=2: raise ValueError("Exactly two manuscript watermarks required")
     summaries=[]
     def make(d,db,chart='bandwise',objective='geometric_mean'):
-        return Profile(_CARRIERS,d,d/4,d/4,dict(chart=chart,band_units=units,objective=objective,budget_fraction=.7,target_psnr=db,coordinate_chart='bandwise_safe_set',projection_geometry='conic' if chart=='bandwise' else 'fixed',integer_correction=True,direct_repair=True,joint_feasibility=True))
+        return Profile(_CARRIERS,d,d/4,d/4,dict(chart=chart,band_units=units,objective=objective,budget_fraction=.7,target_psnr=db,coordinate_chart='bandwise_safe_set',spectral_basis='mode_local16' if local else 'global_fft',projection_geometry='conic' if chart=='bandwise' else 'fixed',integer_correction=True,direct_repair=True,joint_feasibility=True))
     def evaluate(p):
         m=Proposal(p); records=[]; failures=0; budget=energy_budget(p.metadata['target_psnr'])
-        for j,x in enumerate(val):
+        from watermark_pipeline.shared.metrics import nc,ssim
+        for j,(x,wm) in enumerate((x,w) for x in val for w in watermarks):
             if deadline_reached(): raise TimeoutError('Calibration deadline')
-            wm=balanced(seed+10000+j)
             try: y,t,clip,e=m._embed(x,wm)
             except InfeasibleEmbedding:
                 failures+=1; continue
             if m.last_audit.get('relaxed_fallback') and not m.last_audit.get('integer_certified'): failures+=1
             sse=float(np.sum((x.astype(float)-y)**2)); clean=float(np.mean(m.extract(y)!=wm))
-            n=float(np.mean([np.mean(m.extract(apply_normal(y,c,seed+j))!=wm) for c in normal])); o=float(np.mean([np.mean(m.extract(engine.apply(y,c)[0])!=wm) for c in workflows]))
-            records.append((sse,clean,n,o,clip,e,m.last_audit['effective_continuous_budget']))
-        a=np.asarray(records,float).reshape(-1,7); n=len(val)
+            npred=[m.extract(apply_normal(y,c,seed+j)) for c in normal]; opred=[m.extract(engine.apply(y,c)[0]) for c in workflows]
+            n=float(np.mean([np.mean(v!=wm) for v in npred])); o=float(np.mean([np.mean(v!=wm) for v in opred]))
+            records.append((sse,clean,n,o,clip,e,m.last_audit['effective_continuous_budget'],np.mean([nc(wm,v) for v in npred]),np.mean([nc(wm,v) for v in opred]),ssim(x,y)))
+        a=np.asarray(records,float).reshape(-1,10); n=len(val)*len(watermarks)
         ps=10*np.log10(255**2*val[0].size/np.maximum(a[:,0],1e-12))
         def mean(v): return float(np.mean(v)) if len(v) else None
         # Distortion and measured BER are conditional on successful embedding;
@@ -487,19 +555,19 @@ def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=N
         return dict(psnr=mean(ps),min_psnr=float(ps.min()) if len(ps) else None,
             mean_integer_sse=mean(a[:,0]),clean_ber=mean(a[:,1]),
             exact_clean_fraction=float(np.sum(a[:,1]==0)/n),normal_ber=mean(a[:,2]),
-            operational_ber=mean(a[:,3]),balanced_ber=mean(a[:,2:4]),
+            operational_ber=mean(a[:,3]),balanced_ber=mean(a[:,2:4]),normal_nc=mean(a[:,7]),operational_nc=mean(a[:,8]),ssim=mean(a[:,9]),
             clipping_mean=mean(a[:,4]),embedding_failures=failures,attempted_embeddings=n,
             distortion_feasible_fraction=float(np.sum(a[:,0]<=budget)/n),
             continuous_feasible_fraction=None if p.metadata['objective']=='fixed' else float(np.sum(a[:,5]<=a[:,6]+1e-6)/n))
-    def select(db):
+    def select(db,periods=None):
         candidates=[]
-        for d in delta_values:
+        for d in (delta_values if periods is None else periods):
             p=make(d,db); v=evaluate(p); p.metadata['validation']=v
             summaries.append(dict(target_psnr=db,period=float(d),validation=v))
             score=(v['embedding_failures'],1-v['distortion_feasible_fraction'],1-v['continuous_feasible_fraction'],1-v['exact_clean_fraction'],v['clean_ber'] if v['clean_ber'] is not None else 1.,v['balanced_ber'] if v['balanced_ber'] is not None else 1.,-v['psnr'] if v['psnr'] is not None else float('inf'))
             candidates.append((score,p))
         return min(candidates,key=lambda x:x[0])[1]
-    main=select(50.2); matched={f"matched_{db}":select(db).as_dict() for db in (46,48,50,52)}
+    main=select(50.2,(14.,) if local else None); matched={f"matched_{db}":select(db).as_dict() for db in (46,48,50,52)}
     d=float(main.delta[0]); variants={}
     # Same fixed carrier assignment, margins, budget and decoder in both ablations.
     for geometry in ('fixed','radial'):
@@ -525,5 +593,35 @@ def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=N
         v=r['validation']; return (v['embedding_failures'],1-v['distortion_feasible_fraction'],1-v['continuous_feasible_fraction'],1-v['exact_clean_fraction'],v['clean_ber'] if v['clean_ber'] is not None else 1.,v['normal_ber'] if v['normal_ber'] is not None else 1.,-v['psnr'] if v['psnr'] is not None else float('inf'))
     best_normal=min(candidate_rows,key=normal_score); q=make(best_normal['period'],50.2); q.metadata['validation']=best_normal['validation']; q.metadata['selection_objective']='single_attacks_only'
     variants['single_attack_calibration']=q.as_dict()
+    if local:
+        # The main period is frozen from the pilot, rather than selected on test hosts.
+        # Matched-period selection uses the local base solver; measure final refinement
+        # on the same development validation split and label both stages separately.
+        variants['consensus_disabled']=deepcopy(main.as_dict())
+        variants.pop('single_attack_calibration',None)  # fixed main period, no distinct selection
+        for name in matched:
+            q=Profile(**matched[name]); q.metadata['pre_consensus_validation']=q.metadata.pop('validation'); q.metadata['channel_consensus']=True
+            q.metadata['validation']=evaluate(q); matched[name]=q.as_dict()
+        main.metadata['pre_consensus_validation']=main.metadata.pop('validation'); main.metadata['channel_consensus']=True
+        main.metadata['validation']=evaluate(main)
+        # Compare the two channel banks exclusively on development pairs.
+        # Promote only a strict four-metric improvement; no selection on tests.
+        alt=Profile(**deepcopy(main.as_dict())); alt.metadata['consensus_channels']='ordered'
+        av=evaluate(alt); bv=main.metadata['validation']
+        def dominates(a,b):
+            return (a['embedding_failures']==0 and a['exact_clean_fraction']==1 and a['distortion_feasible_fraction']==1
+                and all(a[k] is not None and b[k] is not None for k in ('normal_ber','operational_ber','normal_nc','operational_nc'))
+                and all(a[k]<b[k] for k in ('normal_ber','operational_ber'))
+                and all(a[k]>b[k] for k in ('normal_nc','operational_nc'))
+                and all(a[k] is not None and b[k] is not None and a[k]>=b[k] for k in ('psnr','ssim')))
+        selected=dominates(av,bv)
+        main.metadata['channel_bank_validation']={'individual':bv,'ordered':av,'selected':'ordered' if selected else 'individual','scope':'development pairs only; strict improvement in both BER and both NC without mean PSNR/SSIM loss'}
+        if selected:
+            main.metadata['consensus_channels']='ordered'; main.metadata['validation']=av
+            # Ensure all matched-distortion points use the same selected primary method.
+            for name in matched:
+                q=Profile(**matched[name]); q.metadata['consensus_channels']='ordered'; q.metadata['validation']=evaluate(q); matched[name]=q.as_dict()
+        main.metadata['period_selection']='fixed_prior_pilot_14'; main.metadata['matched_period_selection']='local_base_development_search_then_consensus_validation'
+        main.metadata['mode_unit_ratios']=list(MODE_UNIT_RATIOS)
     main.metadata.update(**matched,ablation_profiles=variants,control_calibration_candidates=control_search,calibration_candidates=summaries,calibration_conditions=[c.id for c in normal+workflows],dev_fit_indices=order[nv:].tolist(),dev_validation_indices=order[:nv].tolist(),development_hosts=len(hosts),fit_hosts=len(fit),validation_hosts=len(val),parameter_grid=list(delta_values),energy_scope='Fast conditional conic projection plus direct-cone and free-frequency integer-budget repair; certified RGB feasibility; no global integer optimality claim')
     return main

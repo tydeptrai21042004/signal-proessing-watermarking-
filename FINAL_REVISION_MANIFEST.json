@@ -1,0 +1,266 @@
+{
+  "base_archive": "signal-proessing-watermarking--main(10).zip",
+  "base_archive_sha256": "fd154932b8df1407eed05cc20600607479379704e245b9dc63db264b906c6765",
+  "base_commit": "7c30130cd21a04587de051404c77555426d884cda5f9f1ffb98b7da5229b92eb",
+  "scope": "cumulative code-only patch, required pilot profile, tests and documentation; no historical raw experimental results",
+  "files": [
+    {
+      "path": "APPLY_CONSENSUS_PATCH.md",
+      "sha256": "39d0d5a67cc75fd765f8308a7dfded81aca220eb421a8c0f675eef022b70859a",
+      "bytes": 265,
+      "operation": "add"
+    },
+    {
+      "path": "APPLY_FINAL_REVISION.md",
+      "sha256": "31399a1d51e257d3bd190da0903891a432028fc8161bb9ea3d0e39acfe092982",
+      "bytes": 7474,
+      "operation": "add"
+    },
+    {
+      "path": "README.md",
+      "sha256": "93bf28b5c2e8eb70c145e8c532593f6fab4b9cc27d3b18ec470553216d84e4c1",
+      "bytes": 9404,
+      "operation": "replace"
+    },
+    {
+      "path": "configs/benchmark.json",
+      "sha256": "19dc524012077eb29cfb36b6a188161cc6c9ea013ba7b0eefe0241b274d8ddbc",
+      "bytes": 335,
+      "operation": "replace"
+    },
+    {
+      "path": "configs/local_check.json",
+      "sha256": "74a7a65df8136748926be4713dc798315a0fb50c1d96daaa700f4b9fbba1c11a",
+      "bytes": 195,
+      "operation": "replace"
+    },
+    {
+      "path": "docs/baseline_fidelity_audit.md",
+      "sha256": "dadf3a2e7f43eb85621a57059e0f3aee941e2d529eab766f8bd70ea2f88a6b31",
+      "bytes": 3786,
+      "operation": "add"
+    },
+    {
+      "path": "docs/reviewer_response_plan.md",
+      "sha256": "05d4f8d76e16e80bee53470157254628c25c1d9dc7d29f5b258842b0a9265513",
+      "bytes": 5760,
+      "operation": "replace"
+    },
+    {
+      "path": "docs/reviewer_revision_plan.md",
+      "sha256": "5d917e14e6a919d9967eda253aced4d4ed7324c1b545349db20f0be428eb930c",
+      "bytes": 10896,
+      "operation": "add"
+    },
+    {
+      "path": "scripts/audit_common_inputs.py",
+      "sha256": "1266003ff5bef95f8bc2d4e1986c3154a785b96a99ae7b75d6d7c68e276c9414",
+      "bytes": 935,
+      "operation": "add"
+    },
+    {
+      "path": "scripts/generate_report.py",
+      "sha256": "4c04f9f950d045e703121a7e0c94a7be3c061aa2691495040d0fe3f4ca647bca",
+      "bytes": 6205,
+      "operation": "replace"
+    },
+    {
+      "path": "scripts/reproduce_embedding_failures.py",
+      "sha256": "e0146687b2b4c21581d47523f5617f28de7a2183fa52c1e381ffdc37764c5e82",
+      "bytes": 3687,
+      "operation": "replace"
+    },
+    {
+      "path": "scripts/run_all.sh",
+      "sha256": "1f3cb7b45189443ffa0ed9d73b0e91c2e387e2e2f52e93f96fd7927ba7613b0f",
+      "bytes": 663,
+      "operation": "replace"
+    },
+    {
+      "path": "scripts/run_experiments.py",
+      "sha256": "9a431e9c736bf2ca80ae7e04eb8be2acb2841a9636d6407f6996f1167dd3f170",
+      "bytes": 10878,
+      "operation": "replace"
+    },
+    {
+      "path": "scripts/run_protocol.py",
+      "sha256": "b40c2d9d32071bb1e422a2c106b7f8ce255e4a85cbfe0ea79844e03737e2f433",
+      "bytes": 13129,
+      "operation": "replace"
+    },
+    {
+      "path": "scripts/verify_consensus_pilot.py",
+      "sha256": "e16269029f2b45e4da35610e9a5d081194ed0b0a44a0b999c3eea603e342dbed",
+      "bytes": 1778,
+      "operation": "add"
+    },
+    {
+      "path": "scripts/verify_final_revision.py",
+      "sha256": "24a15de08e39953120ea7056c517048ec8df058a0c63b1c0116e310e555f4795",
+      "bytes": 3450,
+      "operation": "add"
+    },
+    {
+      "path": "scripts/verify_reviewer_expansion.py",
+      "sha256": "98db68d3fca888be3a0fbfc7036226f31dcbc47edd022a2e9c5794568dbe7fab",
+      "bytes": 2182,
+      "operation": "add"
+    },
+    {
+      "path": "scripts/verify_source_parameters.py",
+      "sha256": "ed6744a450260641a52df54b5b6f52b43dc3b6282cfe43ca2d6c31ac0d496e33",
+      "bytes": 1645,
+      "operation": "add"
+    },
+    {
+      "path": "tests/test_exact_speed_revision.py",
+      "sha256": "8164fe074bb0139209ab9294d7fcd41a113a6b8bff1a6ee67a235ec90442c742",
+      "bytes": 1308,
+      "operation": "add"
+    },
+    {
+      "path": "tests/test_final_protocol.py",
+      "sha256": "89f72fdf32e00f472afa2e507bc0ee93742daa46b311e147546345845971b5f2",
+      "bytes": 2017,
+      "operation": "add"
+    },
+    {
+      "path": "tests/test_local_consensus_revision.py",
+      "sha256": "ef791c6282e6c9d916c18aa5a7f66bfb087c72e955401ec8f6abb8697b64d382",
+      "bytes": 2345,
+      "operation": "add"
+    },
+    {
+      "path": "tests/test_pairing_audit.py",
+      "sha256": "36f592ebd9d0b93de3111a79b75de933a386995cbef9e5d3e7069e3b0b42bacf",
+      "bytes": 1444,
+      "operation": "add"
+    },
+    {
+      "path": "tests/test_reviewer_expansion.py",
+      "sha256": "8ecda4a5393e461a36cfbf5fdeb38a9238db3c1ed56caeb3e66f093b5838f6a8",
+      "bytes": 3122,
+      "operation": "add"
+    },
+    {
+      "path": "validation/consensus_pilot_profile.json",
+      "sha256": "c7da802084fced3f0b0a3a8ccee7ee75011e2018cf6da79e091b923b391c7f11",
+      "bytes": 108277,
+      "operation": "add"
+    },
+    {
+      "path": "validation/main10_patch_verification.txt",
+      "sha256": "636070b8a228e5ee98b195450564db6d57d1522b447013d093299c937a4432c6",
+      "bytes": 647,
+      "operation": "add"
+    },
+    {
+      "path": "watermark_pipeline/baselines/methods/hess_nha2023.py",
+      "sha256": "b08aea4d3bc81ff7e27fce9afc2e0d0e6b9bba6a70642b14f55e7c3a969eb64e",
+      "bytes": 16003,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/audit.py",
+      "sha256": "c21fcd9cef2ecfb53d05b8d8af45a5dee6b130ce2d3cf9ae5dfeef3b8897ebf6",
+      "bytes": 6045,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/baseline_calibration.py",
+      "sha256": "79e45739ac54337ac64843ae39ff455c3eb95fe781d9e3434cfbd0304691b1fa",
+      "bytes": 4957,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/baseline_validation.py",
+      "sha256": "403ac4995d0dc116ffa7fda4dbcb74db00a69d0891bc47bc7ab011141e4fe202",
+      "bytes": 3649,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/compact.py",
+      "sha256": "2d4d6bf71ae88c41aed56157dd3b8736772cf6e7c5a6232d60ce0d7c39577e1a",
+      "bytes": 4565,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/consensus.py",
+      "sha256": "9dfc85cb7c9f8ab740afcd3b00891ce1d9dae902e4cdbd7d8c13af1df7052e9b",
+      "bytes": 4778,
+      "operation": "add"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/data.py",
+      "sha256": "5084f24803027e32fa6ecf09e60ffce5beebdac9441e23cde519751d152eef5c",
+      "bytes": 7226,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/direct_repair.py",
+      "sha256": "ed427e6494b80d295a8c5bf507640038249960c7cabf8539dc54ae04adbae38c",
+      "bytes": 3408,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/extended.py",
+      "sha256": "05f5374767544447c0fe228aa90d9c3791105718bdfda4f319abfaec8ec4d7dc",
+      "bytes": 11136,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/integer_projection.py",
+      "sha256": "793fffb827e2ad6ddf044eff28650df3e6eda16497268c0d80c54bc6f8593ef2",
+      "bytes": 3896,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/joint_feasibility.py",
+      "sha256": "93733900083b15eda521b595fc49a1456627a888f1eb4ed39ed28a60d5421cbf",
+      "bytes": 7600,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/literature_baselines.py",
+      "sha256": "3af896354e3fe20daa71054ad5ed675c337ebe7802cca9bd8d7f60e66ad06bf5",
+      "bytes": 11489,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/local_fourier.py",
+      "sha256": "eee5c9b72343eff39d2a530a88fe7a3c2091a5f55a61d8fccc24dd60e42c0f29",
+      "bytes": 2765,
+      "operation": "add"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/pairing_audit.py",
+      "sha256": "0ad9a23238b96a0fc4dc763ce09334e17d01b02fdc8eded213d7c48cb98d0963",
+      "bytes": 3324,
+      "operation": "add"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/proposal.py",
+      "sha256": "d081364585298b1c3b9fb1131eb95a2a8aa8ea074a15532a28de620c5ffea400",
+      "bytes": 43662,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/reviewer.py",
+      "sha256": "30133fbeb14eeaf8b49352898929303c0da25f6711549f547b65e2d85cdf0fc8",
+      "bytes": 6496,
+      "operation": "replace"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/reviewer_experiments.py",
+      "sha256": "50d76072f0d01715cb835b12250096efad154769d20439bc85a2c5a071c3dab3",
+      "bytes": 12011,
+      "operation": "add"
+    },
+    {
+      "path": "watermark_pipeline/benchmark/runner.py",
+      "sha256": "5e614379c03f0dfa6cdd15c731644f88b74a1b78238a05790caaa835f54941e1",
+      "bytes": 31541,
+      "operation": "replace"
+    }
+  ]
+}
