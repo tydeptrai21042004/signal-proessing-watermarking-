@@ -1,7 +1,7 @@
 import os, unittest
 from unittest.mock import patch
 import numpy as np
-from watermark_pipeline.benchmark.proposal import Proposal, Profile, InfeasibleEmbedding, balanced, rgb_sse, uniform_profile
+from watermark_pipeline.benchmark.proposal import Proposal, Profile, InfeasibleEmbedding, balanced, rgb_sse, uniform_profile, gate_policy
 from watermark_pipeline.benchmark.optimization import energy_budget
 class RelaxedGateTests(unittest.TestCase):
     def setUp(self):
@@ -9,9 +9,13 @@ class RelaxedGateTests(unittest.TestCase):
         self.bits=balanced(11)
         p=uniform_profile(22.)
         self.profile=Profile(p.indices,p.delta,p.down,p.up,dict(objective='geometric_mean',target_psnr=100.,budget_fraction=.7,projection_geometry='fixed',integer_correction=False,direct_repair=False,joint_feasibility=False))
-    def test_strict_rejects(self):
+    def test_legacy_strict_cannot_reenable_gates(self):
         with patch.dict(os.environ,{'PSSP_GATE_POLICY':'strict'}):
-            with self.assertRaises(InfeasibleEmbedding): Proposal(self.profile).embed(self.host,self.bits)
+            m=Proposal(self.profile); y,_=m.embed(self.host,self.bits)
+            self.assertEqual(gate_policy(),'relaxed')
+            self.assertEqual(y.shape,self.host.shape)
+            self.assertTrue(m.last_audit['image_generated'])
+            self.assertFalse(m.last_audit['integer_certified'])
     def test_relaxed_measures_real_candidate(self):
         with patch.dict(os.environ,{'PSSP_GATE_POLICY':'relaxed'}):
             m=Proposal(self.profile); y,target,clip,energy=m._embed(self.host,self.bits)

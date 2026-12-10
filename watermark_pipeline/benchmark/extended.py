@@ -20,10 +20,10 @@ def matched(root,manifest,profile,out,seed,workers,max_hosts=None,case_limit=Non
     paired test fidelity gaps; no unsupported point is called matched."""
     from .runner import make_baseline
     from .baseline_calibration import TARGETS,TOLERANCE
-    out=Path(out); configs=[]; tables=[]; completed=[]; start=time.monotonic()
+    out=Path(out); configs=[]; tables=[]; measured_points=[]; completed=[]; start=time.monotonic()
     selected=profile.metadata['baseline_operating_points']
     for db in TARGETS:
-        p=Profile(**profile.metadata[f'matched_{db}']); variants={'proposal':Proposal(p)}
+        p=Profile(**profile.metadata[f'matched_{db}']); p.metadata['measurement_target']='matched'; variants={'proposal':Proposal(p)}
         for mid,r in selected[str(db)].items():
             configs.append({'target_psnr':db,'method':mid,**r})
             # Include closest achievable point for transparency, even if
@@ -38,11 +38,16 @@ def matched(root,manifest,profile,out,seed,workers,max_hosts=None,case_limit=Non
         t['development_supported']=t.method.map({m:r['supported_on_development'] for m,r in selected[str(db)].items()}).fillna(True)
         t['target_within_tolerance']=abs(t.psnr_offset)<=TOLERANCE
         t['matching_tolerance_db']=TOLERANCE
-        cases=pd.read_csv(sub/'all_cases.csv'); good=cases[cases.status=='complete']; ref=good[good.method=='proposal'][['host','payload','case','clean_psnr','ber']].rename(columns={'clean_psnr':'proposal_psnr','ber':'proposal_ber'})
+        cases=pd.read_csv(sub/'all_cases.csv'); good=cases[cases.status=='complete'].copy()
+        quality=good[['method','host','payload','case','track','clean_psnr','ber']].copy(); quality['target_psnr']=db; quality['psnr_offset']=quality.clean_psnr-db; quality['target_within_tolerance']=abs(quality.psnr_offset)<=TOLERANCE; quality['integer_certified']=good['integer_certified'] if 'integer_certified' in good else None
+        measured_points.append(quality)
+        ref=good[good.method=='proposal'][['host','payload','case','clean_psnr','ber']].rename(columns={'clean_psnr':'proposal_psnr','ber':'proposal_ber'})
         paired=good.merge(ref,on=['host','payload','case']); paired['psnr_gap']=paired.clean_psnr-paired.proposal_psnr
         eligible=paired[(abs(paired.psnr_gap)<=TOLERANCE)&(abs(paired.clean_psnr-db)<=TOLERANCE)&(abs(paired.proposal_psnr-db)<=TOLERANCE)]
         stats=eligible.groupby(['method','track']).agg(paired_target_cases=('ber','size'),paired_target_ber=('ber','mean'),paired_proposal_ber=('proposal_ber','mean')).reset_index()
         t=t.merge(stats,on=['method','track'],how='left'); t['paired_target_cases']=t.paired_target_cases.fillna(0).astype(int); tables.append(t)
+    if measured_points:
+        pd.concat(measured_points,ignore_index=True).to_csv(out/'matched_case_quality.csv',index=False)
     if tables:
         all_points=pd.concat(tables,ignore_index=True)
         all_points.to_csv(out/'distortion_matched.csv',index=False)

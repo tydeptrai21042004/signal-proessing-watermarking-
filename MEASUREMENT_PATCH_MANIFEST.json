@@ -1,0 +1,19 @@
+{
+  "source_zip": "signal-proessing-watermarking--main(20261210-115427).zip",
+  "source_sha256": "fa73c542f9b3229c774fba2187e13b060768305316ce8b88ec9a3069a5d88c7a",
+  "changed_files": [
+    "APPLY_MEASUREMENT_REVISION.md",
+    "kaggle_relaxed_gates.py",
+    "scripts/check_certified_embeddings.py",
+    "scripts/reproduce_embedding_failures.py",
+    "scripts/run_protocol.py",
+    "tests/test_measurement_revision.py",
+    "tests/test_relaxed_gates.py",
+    "watermark_pipeline/benchmark/compact.py",
+    "watermark_pipeline/benchmark/extended.py",
+    "watermark_pipeline/benchmark/proposal.py",
+    "watermark_pipeline/benchmark/runner.py"
+  ],
+  "tests_passed": 39,
+  "full_benchmark_verified": false
+}

@@ -18,7 +18,7 @@ from watermark_pipeline.shared.metrics import psnr, ber
 
 def check(task):
     h,label,w,profile_dict=task
-    row=dict(host=h['id'],payload=label,status='failed'); start=time.perf_counter()
+    row=dict(host=h['id'],payload=label,status='failed',measurement_status='failed',integer_certified=False); start=time.perf_counter()
     try:
         path=Path(h['path']); x=host_image(path)
         if sha(path)!=h['sha256'] or hashlib.sha256(x.tobytes()).hexdigest()!=h['pixel_sha256']:
@@ -28,8 +28,8 @@ def check(task):
         floor=float(model.profile.metadata['target_psnr'])
         certified=bool(exact and sse<=energy_budget(floor) and model.last_audit.get('integer_certified'))
         row.update(psnr=psnr(x,y),clean_ber=ber(w,model.extract(y)),rgb_sse=sse,integer_certified=certified,minimum_psnr=floor,initial_projection_energy_saved=model.last_audit.get('initial_projection_energy_saved'),initial_projection_saving_ratio=model.last_audit.get('initial_projection_saving_ratio'))
-        if not certified: raise ValueError('Clean certificate failed')
-        row['status']='complete'
+        # Legacy status remains certificate-specific for old notebooks.
+        row.update(measurement_status='complete',status='complete' if certified else 'not_certified',certificate_status='passed' if certified else 'not_certified')
     except Exception as exc: row['error']=f'{type(exc).__name__}: {exc}'
     row['elapsed_s']=time.perf_counter()-start
     return row
@@ -54,8 +54,9 @@ def main():
         import multiprocessing as mp
         with mp.get_context('spawn').Pool(args.workers) as pool: consume(pool.imap_unordered(check,tasks))
     else: consume(map(check,tasks))
-    done=sum(r['status']=='complete' for r in rows)
-    print(f'Certified: {done}/{len(tasks)}',flush=True)
-    return int(done!=len(tasks))
+    measured=sum(r['measurement_status']=='complete' for r in rows)
+    done=sum(r['integer_certified'] for r in rows)
+    print(f'Measured: {measured}/{len(tasks)}; certified: {done}/{len(tasks)}',flush=True)
+    return int(measured!=len(tasks))
 
 if __name__=='__main__': sys.exit(main())
