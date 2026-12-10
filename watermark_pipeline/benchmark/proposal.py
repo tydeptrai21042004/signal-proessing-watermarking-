@@ -248,6 +248,16 @@ class Proposal:
         except InfeasibleEmbedding as exc:
             if gate_policy()!='relaxed': raise
             result=self._embed_relaxed(host,watermark,str(exc))
+        # Preserve the continuous comparison independently of the final RGB realization.
+        fixed=self.last_audit.get('fixed_reference_sse')
+        saved=self.last_audit.get('projection_energy_saved')
+        self.last_audit.update(initial_fixed_reference_sse=fixed,
+            initial_joint_reference_sse=None if fixed is None or saved is None else fixed-saved,
+            initial_projection_energy_saved=saved,
+            initial_projection_saving_ratio=None if fixed is None or fixed<=0 or saved is None else saved/fixed,
+            initial_projection_scope='unavailable' if fixed is None or saved is None else
+                ('direct_cone_candidate' if self.last_audit.get('direct_repair') else 'initial_continuous_candidate'),
+            pre_consensus_rgb_sse=int(rgb_sse(normalize(host),result[0])))
         if self.profile.metadata['channel_consensus'] and self.last_audit.get('integer_certified'):
             from .consensus import refine
             x=normalize(host); marked, info=refine(self,x,watermark,result[0])
@@ -274,7 +284,7 @@ class Proposal:
         db=self.profile.metadata.get('target_psnr')
         self.last_audit.update(image_generated=True,clean_exact=(errors==0),
             actual_clean_errors=errors,actual_clean_ber=errors/L,
-            actual_rgb_sse=int(sse),requested_psnr_met=None if db is None else bool(sse<=energy_budget(db)))
+            actual_rgb_sse=int(sse),final_rgb_sse=int(sse),requested_psnr_met=None if db is None else bool(sse<=energy_budget(db)))
         return result
 
     def _embed_relaxed(self,host,watermark,reason):
@@ -601,51 +611,50 @@ def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=N
             clipping_mean=mean(a[:,4]),embedding_failures=failures,attempted_embeddings=n,
             distortion_feasible_fraction=float(np.sum(a[:,0]<=budget)/n),
             continuous_feasible_fraction=None if p.metadata['objective']=='fixed' else float(np.sum(a[:,5]<=a[:,6]+1e-6)/n))
-    def select(db,periods=None):
+    def select(db,periods=None,consensus=False):
         candidates=[]
         for d in (delta_values if periods is None else periods):
-            p=make(d,db); v=evaluate(p); p.metadata['validation']=v
-            summaries.append(dict(target_psnr=db,period=float(d),validation=v))
+            p=make(d,db); p.metadata['channel_consensus']=consensus; v=evaluate(p); p.metadata['validation']=v
+            summaries.append(dict(target_psnr=db,period=float(d),channel_consensus=consensus,validation=v))
             score=(v['embedding_failures'],1-v['distortion_feasible_fraction'],1-v['continuous_feasible_fraction'],1-v['exact_clean_fraction'],v['clean_ber'] if v['clean_ber'] is not None else 1.,v['balanced_ber'] if v['balanced_ber'] is not None else 1.,-v['psnr'] if v['psnr'] is not None else float('inf'))
             candidates.append((score,p))
         return min(candidates,key=lambda x:x[0])[1]
-    main=select(50.2,(14.,) if local else None); matched={f"matched_{db}":select(db).as_dict() for db in (46,48,50,52)}
+    main_floor=45.0
+    main=select(main_floor,consensus=local); matched={f"matched_{db}":select(db).as_dict() for db in (46,48,50,52)}
     d=float(main.delta[0]); variants={}
     # Same fixed carrier assignment, margins, budget and decoder in both ablations.
     for geometry in ('fixed','radial'):
-        p=make(d,50.2); p.metadata['projection_geometry']=geometry
+        p=make(d,main_floor); p.metadata['projection_geometry']=geometry
         p.metadata['validation']=evaluate(p); variants[geometry+'_reference']=p.as_dict()
-    q=make(d,50.2); q.metadata['direct_repair']=False; q.metadata['integer_correction']=False; q.metadata['validation']=evaluate(q); variants['integer_repair_disabled']=q.as_dict()
-    q=make(d,50.2); q.metadata['joint_feasibility']=False; q.metadata['validation']=evaluate(q); variants['free_frequency_disabled']=q.as_dict()
+    q=make(d,main_floor); q.metadata['direct_repair']=False; q.metadata['integer_correction']=False; q.metadata['validation']=evaluate(q); variants['integer_repair_disabled']=q.as_dict()
+    q=make(d,main_floor); q.metadata['joint_feasibility']=False; q.metadata['validation']=evaluate(q); variants['free_frequency_disabled']=q.as_dict()
     # Direct controls: same transform and public carrier bank, same hard budget.
     control_search=[]
     for name,fraction in [('point_coset',.5),('guarded_qim',.25)]:
         candidates=[]
         # Lower periods can be necessary for fixed guards to meet the budget.
         for dd in sorted(set([*delta_values,4.,6.,8.,10.,12.])):
-            q=make(dd,50.2,objective='prescribed_margin'); q.down[:]=dd*fraction; q.up[:]=dd*fraction; q.metadata['projection_geometry']='fixed'
+            q=make(dd,main_floor,objective='prescribed_margin'); q.down[:]=dd*fraction; q.up[:]=dd*fraction; q.metadata['projection_geometry']='fixed'
             v=evaluate(q); q.metadata['validation']=v
             control_search.append({'control':name,'period':float(dd),'validation':v})
             score=(v['embedding_failures'],1-v['distortion_feasible_fraction'],1-v['exact_clean_fraction'],v['balanced_ber'] if v['balanced_ber'] is not None else 1.)
             candidates.append((score,q))
         variants[name]=min(candidates,key=lambda v:v[0])[1].as_dict()
     # Reuse identical development candidates, but select using single attacks only.
-    candidate_rows=[r for r in summaries if r['target_psnr']==50.2]
+    candidate_rows=[r for r in summaries if r['target_psnr']==main_floor]
     def normal_score(r):
         v=r['validation']; return (v['embedding_failures'],1-v['distortion_feasible_fraction'],1-v['continuous_feasible_fraction'],1-v['exact_clean_fraction'],v['clean_ber'] if v['clean_ber'] is not None else 1.,v['normal_ber'] if v['normal_ber'] is not None else 1.,-v['psnr'] if v['psnr'] is not None else float('inf'))
-    best_normal=min(candidate_rows,key=normal_score); q=make(best_normal['period'],50.2); q.metadata['validation']=best_normal['validation']; q.metadata['selection_objective']='single_attacks_only'
+    best_normal=min(candidate_rows,key=normal_score); q=make(best_normal['period'],main_floor); q.metadata['validation']=best_normal['validation']; q.metadata['selection_objective']='single_attacks_only'
     variants['single_attack_calibration']=q.as_dict()
     if local:
-        # The main period is frozen from the pilot, rather than selected on test hosts.
-        # Matched-period selection uses the local base solver; measure final refinement
-        # on the same development validation split and label both stages separately.
-        variants['consensus_disabled']=deepcopy(main.as_dict())
-        variants.pop('single_attack_calibration',None)  # fixed main period, no distinct selection
+        # Main period selected using final consensus on development pairs only.
+        base=make(d,main_floor); base.metadata['validation']=evaluate(base)
+        variants['consensus_disabled']=base.as_dict()
+        variants.pop('single_attack_calibration',None)  # local controls use the same frozen period
         for name in matched:
             q=Profile(**matched[name]); q.metadata['pre_consensus_validation']=q.metadata.pop('validation'); q.metadata['channel_consensus']=True
             q.metadata['validation']=evaluate(q); matched[name]=q.as_dict()
-        main.metadata['pre_consensus_validation']=main.metadata.pop('validation'); main.metadata['channel_consensus']=True
-        main.metadata['validation']=evaluate(main)
+        main.metadata['pre_consensus_validation']=base.metadata['validation']
         # Compare the two channel banks exclusively on development pairs.
         # Promote only a strict four-metric improvement; no selection on tests.
         alt=Profile(**deepcopy(main.as_dict())); alt.metadata['consensus_channels']='ordered'
@@ -663,7 +672,7 @@ def calibrate(hosts,engine,seed=42,delta_values=(14.,16.,18.,20.),workflow_ids=N
             # Ensure all matched-distortion points use the same selected primary method.
             for name in matched:
                 q=Profile(**matched[name]); q.metadata['consensus_channels']='ordered'; q.metadata['validation']=evaluate(q); matched[name]=q.as_dict()
-        main.metadata['period_selection']='fixed_prior_pilot_14'; main.metadata['matched_period_selection']='local_base_development_search_then_consensus_validation'
+        main.metadata['period_selection']='development_consensus_feasibility_then_balanced_ber'; main.metadata['matched_period_selection']='local_base_development_search_then_consensus_validation'
         main.metadata['mode_unit_ratios']=list(MODE_UNIT_RATIOS)
     main.metadata.update(**matched,ablation_profiles=variants,control_calibration_candidates=control_search,calibration_candidates=summaries,calibration_conditions=[c.id for c in normal+workflows],dev_fit_indices=order[nv:].tolist(),dev_validation_indices=order[:nv].tolist(),development_hosts=len(hosts),fit_hosts=len(fit),validation_hosts=len(val),parameter_grid=list(delta_values),energy_scope='Fast conditional conic projection plus direct-cone and free-frequency integer-budget repair; certified RGB feasibility; no global integer optimality claim')
     return main

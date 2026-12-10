@@ -55,14 +55,19 @@ def refine(model,host,watermark,base):
     hsum=host.sum(2,dtype=np.uint16).astype(float)
     def field(y): return (y.sum(2,dtype=np.uint16).astype(float)-hsum)/ROOT3
     channels=p.metadata.get('consensus_channels','individual')
-    def score(y): return np.mean([gradient(model,v,bits)[1:] for v in views(y,channels)],axis=0)
+    # Single-entry identity cache: immutable candidate arrays within refine only.
+    cache=[None,None]
+    def entries(y):
+        if cache[0] is not y:
+            cache[:]=[y,[gradient(model,v,bits) for v in views(y,channels)]]
+        return cache[1]
+    def score(y): return np.mean([v[1:] for v in entries(y)],axis=0)
     def exact(y): return np.array_equal(parity(model.observe(y),p.delta),bits) and np.array_equal(parity(model.observe_exact(y),p.delta),bits)
     best=base; accepted_count=attempts=0; bscore=score(base); bestscore=bscore[0]; last=bscore
     for it in range(8):
 
         grads=[]
-        for k,v in enumerate(views(best,channels)):
-            g,_,_=gradient(model,v,bits)
+        for k,(g,_,_) in enumerate(entries(best)):
             if k==4: g=gaussian_filter(g,.75)
             grads.append(g/max(np.linalg.norm(g),1e-12))
         g=np.mean(grads,axis=0); g=g/max(np.linalg.norm(g),1e-12); f0=field(best); accepted=False

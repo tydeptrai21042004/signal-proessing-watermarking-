@@ -6,8 +6,8 @@ from .proposal import balanced
 from watermark_pipeline.shared.metrics import psnr,ber
 
 TARGETS=(46,48,50,52)
-MAIN_TARGET=50.2
-TOLERANCE=.25
+MAIN_TARGET=45.0  # quality floor, not a matching target
+TOLERANCE=2.0  # supplementary paired quality analysis only
 
 def grid(mid):
     if mid=='dc_dm': return [{'delta':d,'alpha':a} for d in (8,14,22,32,48) for a in (.65,.8)]
@@ -58,7 +58,7 @@ def tune(hosts,engine,seed=42,watermarks=None,checkpoint_dir=None):
                 for x,w in ims:
 
                     y,k=m.embed(x,w); pred=m.extract(y,k); qualities.append(psnr(x,y)); clean.append(ber(w,pred)); ys.append((y,k,w))
-                row.update(dev_psnr=float(np.mean(qualities)),dev_clean_ber=float(np.mean(clean)))
+                row.update(dev_psnr=float(np.mean(qualities)),dev_min_psnr=float(np.min(qualities)),dev_clean_ber=float(np.mean(clean)))
                 if not np.isfinite(row['dev_psnr']): raise ValueError('Nonfinite PSNR')
                 measured.append((row,m,ys))
             except TimeoutError: raise
@@ -69,7 +69,9 @@ def tune(hosts,engine,seed=42,watermarks=None,checkpoint_dir=None):
         shortlisted={}
         for db in (*TARGETS,MAIN_TARGET):
             ordered=sorted(measured,key=lambda v:(abs(v[0]['dev_psnr']-db),v[0]['dev_clean_ber']))
-            shortlist=[v for v in ordered if abs(v[0]['dev_psnr']-db)<=TOLERANCE] or ordered[:2]
+            # Main: evaluate every successful grid candidate; do not pre-screen by
+            # proximity to a preferred PSNR. Below-floor candidates remain visible.
+            shortlist=measured if db==MAIN_TARGET else ([v for v in ordered if abs(v[0]['dev_psnr']-db)<=TOLERANCE] or ordered[:2])
             for row,m,ys in shortlist:
                 if 'dev_balanced_ber' not in row:
 
@@ -83,8 +85,13 @@ def tune(hosts,engine,seed=42,watermarks=None,checkpoint_dir=None):
                     except Exception as exc: row.update(dev_balanced_ber=1.,attack_error=f'{type(exc).__name__}: {exc}')
             # At matched quality prefer reliability and robustness. Unmatched
             # points remain visible, but are not claimed to be matched.
-            row=min(shortlist,key=lambda v:(abs(v[0]['dev_psnr']-db)>TOLERANCE, v[0]['dev_clean_ber']>.001,v[0]['dev_balanced_ber'],abs(v[0]['dev_psnr']-db)))[0]
-            choices[str(db)][mid]={'parameters':row['parameters'],'dev_psnr':row['dev_psnr'],'dev_clean_ber':row['dev_clean_ber'],'dev_balanced_ber':row['dev_balanced_ber'],'supported_on_development':bool(abs(row['dev_psnr']-db)<=TOLERANCE and row['dev_clean_ber']<=.001 and 'attack_error' not in row),'quality_supported':bool(abs(row['dev_psnr']-db)<=TOLERANCE),'clean_recovery_supported':bool(row['dev_clean_ber']<=.001)}
+            def quality(r):
+                return r['dev_min_psnr']>=MAIN_TARGET if db==MAIN_TARGET else abs(r['dev_psnr']-db)<=TOLERANCE
+            def ranking(v):
+                r=v[0]
+                return ('attack_error' in r, r['dev_clean_ber']>.001, not quality(r),r['dev_balanced_ber'],r['dev_clean_ber'],-r['dev_psnr'])
+            row=min(shortlist,key=ranking)[0]
+            choices[str(db)][mid]={'parameters':row['parameters'],'dev_psnr':row['dev_psnr'],'dev_min_psnr':row['dev_min_psnr'],'selection_policy':'flexible_quality_floor' if db==MAIN_TARGET else 'quality_interval','dev_clean_ber':row['dev_clean_ber'],'dev_balanced_ber':row['dev_balanced_ber'],'supported_on_development':bool(quality(row) and row['dev_clean_ber']<=.001 and 'attack_error' not in row),'quality_supported':bool(quality(row)),'clean_recovery_supported':bool(row['dev_clean_ber']<=.001)}
         if checkpoint is not None and all(mid in v for v in choices.values()):
             atomic_json(checkpoint,{'records':records[offset:],'choices':{db:v[mid] for db,v in choices.items()}})
         print('Calibrated:',mid,choices[str(MAIN_TARGET)].get(mid),flush=True)

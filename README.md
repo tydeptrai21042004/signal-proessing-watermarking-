@@ -29,7 +29,7 @@ The local check is not a reproduction of published numerical tables. `--mode ful
 
 One proposed algorithm (`proposal`) and seven external paper-guided comparators are registered. Each comparator has exactly one distinct source publication: Chen–Wornell DC-DM, Nha HESS, Mao CAMD-QIM (A2), Elbatawy Hahn-DM, Liu entropy LQIM, Zhu inter-block DCT, and Hamidi DFT-DCT. The Zhang QWT-QSVD adapter is excluded: it did not implement the published quaternion transform and singular-vector branches. No native-paper reproduction is certified. See [source audit](docs/baseline_references.md) and the source PDF hashes in `docs/source_manifest.json`.
 
-The common benchmark uses 512×512 RGB hosts, 4,096 net bits, the two original 64×64 logo assets on every host, 60 single operations, and 24 ordered workflows. The expanded data split uses 12 bundled test hosts (Lenna excluded), 10 DIV2K and 10 COCO test hosts, 20 development hosts, and 1,100 + 3,800 disjoint negative-calibration/test hosts (500 + 500 subset for standard multi-method detection; full split for proposal low-FPR validation). Both proposal and baselines use development validation images for parameter selection; candidate grids and achieved PSNR are exported. Methods with different receiver information are identified separately. The matched track evaluates target PSNR values 46, 48, 50 and 52 dB, including closest unsupported settings with explicit labels. A paired target-matched result requires the two methods' actual clean PSNRs to differ by at most 0.25 dB and both to be within 0.25 dB of target. No test image is used for parameter calibration.
+The common benchmark uses 512×512 RGB hosts, 4,096 net bits, the two original 64×64 logo assets on every host, 60 single operations, and 24 ordered workflows. The expanded data split uses 12 bundled test hosts (Lenna excluded), 10 DIV2K and 10 COCO test hosts, 20 development hosts, and 1,100 + 3,800 disjoint negative-calibration/test hosts (500 + 500 subset for standard multi-method detection; full split for proposal low-FPR validation). Both proposal and baselines use development validation images for parameter selection; candidate grids and achieved PSNR are exported. Methods with different receiver information are identified separately. The matched track evaluates target PSNR values 46, 48, 50 and 52 dB, including closest unsupported settings with explicit labels. The main track uses a 45 dB quality floor for PSSP and flexible baseline development calibration; the actual PSNR is not forced to equal a target. Baselines below the preferred floor remain reportable. A supplementary paired quality-interval result requires the two methods' actual clean PSNRs to differ by at most 2 dB and both to be within 2 dB of target; it is not an equal-distortion claim. No test image is used for parameter calibration.
 
 Seven planned controlled ablations: fixed-reference projection, radial-reference projection, point-coset QIM, fixed guarded QIM, disabled consensus (the main period is fixed from the previous pilot), disabled integer repair, and disabled free-frequency refinement. All use the same carrier bank, decoder and hard distortion audit; QIM controls select their own period on development data. If the single-only configuration equals joint calibration it is reported as mathematically identical rather than evaluated twice. These controls are not extra paper-based baselines.
 
@@ -44,7 +44,8 @@ Use `--all-attacks` for all operations on each method. The release includes the 
 ## Results
 
 - `summary.csv`: measured conditional means, coverage, and pessimistic failure-aware BER (failed cases scored as 1; pending cases separately counted).
-- `distortion_matched.csv`: achieved PSNR, development support, matched-pair counts and paired BER.
+- `distortion_matched.csv` and `robustness_distortion_points.csv`: achieved PSNR, development support, quality-interval pair counts and paired BER.
+- `projection_energy.csv`: initial continuous comparison and separate realized RGB distortions; unavailable comparisons remain blank.
 - `baseline_calibration.json`, `baseline_validation.csv`: search grid evidence, sanity checks, receiver contracts and explicit reproduction status.
 - `paired_tests.csv`, `ber_host_bootstrap.csv`: paired comparisons and host-level intervals.
 - `reviewer_evidence.csv`: comment-to-output map; presence is not proof that a scientific claim is supported. See `docs/reviewer_response_plan.md`.
@@ -71,3 +72,13 @@ A nonzero exit means one or more evidence requirements are unmet. A failed embed
 ## Current revision evidence
 
 See [current revision evidence](docs/revision_evidence.md) and `validation/revision/` for executed experiments and limitations. `validation/historical/` contains older evidence only. Use a fresh result directory; the old profile is supplied only for exact regression. The new repair is conditional and does not establish 100% external-image success or all-metric superiority. See [joint-feasibility revision](docs/joint_feasibility_revision.md) and `validation/joint/` for the newest paired pilot. The older 64 historical cases and six known failures can be checked manually with `scripts/reproduce_embedding_failures.py`. They are not part of the new two-logo protocol. The historical pilot is in `validation/final_revision_evidence/` in the previous full evidence patch; the code-only patch omits these raw results.
+
+### Certified embedding preflight
+
+After calibration, the current frozen profile can be checked independently without changing test parameters:
+
+```bash
+python scripts/check_certified_embeddings.py --manifest benchmark_data/manifest.json --profile benchmark_results/public_profile.json --output benchmark_results/certified_embeddings.csv --workers 4
+```
+
+Use the actual paths supplied to your benchmark run. This optional preflight reports all test host/logo pairs and exits nonzero if any pair fails certification. It does not replace the main benchmark or permit tuning on test images. The main floor is 45 dB, with the common period chosen on development hosts. The previously tested 20-unit period is a candidate, not a test-set override. No new synchronization or weighted-margin variant is promoted. The seven baseline adapters remain explicitly unverified as native-paper reproductions until independent source evidence is available. The security results distinguish raw reference acceptance from closed-set identification; neither is cryptographic authentication.
