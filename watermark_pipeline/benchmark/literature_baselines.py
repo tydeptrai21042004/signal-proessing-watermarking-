@@ -131,13 +131,21 @@ class InterblockDCT:
     def embed(self,host,wm):
         x,s=self._analysis(host); b=_bits(wm); scrambled=np.empty_like(b); scrambled[self.perm]=b
         z=self._diff(s); dc=s[...,0,0]; med=np.median(np.stack([s[...,i,j] for i,j in [(0,1),(1,0),(2,0),(1,1),(0,2),(0,3),(1,2),(2,1),(3,0)]],axis=-1),axis=-1)
-        step=np.clip(abs(self.offset*(dc-med)/np.where(abs(dc)>1e-8,dc,1.)),.05,max(.05,self.guard/2))
+        step=np.abs(self.offset*np.divide(dc-med,dc,out=np.zeros_like(dc),where=np.abs(dc)>1e-8))
+        # Eq. (2) undefined at DC=0; finite offset only for degenerate blocks.
+        step=np.where((step>1e-8)&np.isfinite(step),step,self.offset)
         target=difference_targets(z,scrambled,self.delta,self.guard,step)
         s[...,2,3]+=target-z
         y=_unblocks(idctn(s,axes=(-2,-1),norm='ortho'),512,512).transpose(1,2,0)+128
         return np.clip(np.rint(y),0,255).astype(np.uint8),None
     def extract(self,image,key=None,*,host_rgb=None):
         z=self._diff(self._analysis(image)[1]); return _image((difference_bits(z,self.delta).sum(axis=0)>=2)[self.perm])
+
+def pn_correlation(v,pn):
+    """Eq. (14): centered normalized correlation, deterministic zero-variance ties."""
+    v=np.asarray(v,float); pn=np.asarray(pn,float); v=v-v.mean(1,keepdims=True); pn=pn-pn.mean(1,keepdims=True)
+    denom=np.linalg.norm(v,axis=1)[:,None]*np.linalg.norm(pn,axis=1)[None,:]
+    return np.divide(v@pn.T,denom,out=np.zeros((len(v),len(pn))),where=denom>0)
 
 class HamidiDFTDCT:
     """Hamidi et al., MTAP (2018), Algorithms 1-2, Eq. (12)-(14).
@@ -170,7 +178,7 @@ class HamidiDFTDCT:
     def extract(self,image,key=None,*,host_rgb=None):
         s=self._analysis(image)[-1]; scores=[]
         for j,positions in enumerate(self.positions):
-            v=np.stack([s[:,u,k] for u,k in positions],axis=1); scores.append(np.argmax(v@self.pn[j].T,axis=1))
+            v=np.stack([s[:,u,k] for u,k in positions],axis=1); scores.append(np.argmax(pn_correlation(v,self.pn[j]),axis=1))
         return _image(np.stack(scores,axis=1).ravel()[self.perm])
 
 
@@ -198,4 +206,4 @@ class HamidiFullSpectrumCheck(HamidiDFTDCT):
         return _synthesize(x,y,raw.real),None
     def extract(self,image,key=None,*,host_rgb=None):
         s=self._analysis(image)[-1]; v=np.stack([s[:,u,k] for u,k in self.positions[0]],axis=1)
-        return _image(np.argmax(v@self.pn[0].T,axis=1)[self.perm])
+        return _image(np.argmax(pn_correlation(v,self.pn[0]),axis=1)[self.perm])

@@ -7,14 +7,14 @@ for _k in ("OMP_NUM_THREADS","OPENBLAS_NUM_THREADS","MKL_NUM_THREADS","NUMEXPR_N
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from watermark_pipeline.benchmark.data import prepare,host_image,sha,payloads,payload_manifest,PAYLOAD_PROTOCOL
-from watermark_pipeline.benchmark.proposal import calibrate,Profile,Proposal
+from watermark_pipeline.benchmark.active_proposal import calibrate,Profile,Proposal
 from watermark_pipeline.benchmark.workflows import Engine
 from watermark_pipeline.benchmark.runner import run,run_detection,ablations,BLIND,SIDE,NEW_BASELINES,stable
 from watermark_pipeline.benchmark.fast_runtime import worker_count,DETECTION_IDS,SENSITIVITY_IDS,FAST_METHODS
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--config',type=Path,help='JSON experiment settings'); p.add_argument('--track',choices=['prepare','calibrate','all','normal','operational','diagnostics','detection','low-fpr','ablation','hyperparameters','baseline-validation','matched','security','mathematics','runtime','order-effects','mechanism','source-parameters'],default='all'); p.add_argument('--data-dir',default='benchmark_data'); p.add_argument('--output',default='benchmark_results'); p.add_argument('--download',action='store_true'); p.add_argument('--negative-hosts',type=int,default=1000); p.add_argument('--methods',nargs='+',default=['primary']); p.add_argument('--seed',type=int,default=42); p.add_argument('--max-hosts',type=int); p.add_argument('--case-limit',type=int); p.add_argument('--dev-limit',type=int); p.add_argument('--resume',action='store_true',help='SQLite always resumes completed matching cases'); p.add_argument('--mode',choices=['fast','full','smoke','pilot'],default='full'); p.add_argument('--workers',default=None); p.add_argument('--time-budget-hours',type=float,default=None,help='Deprecated compatibility option; ignored (no internal deadlines)'); p.add_argument('--export-zip',action='store_true'); p.add_argument('--dev-per-source',type=int,default=20); p.add_argument('--test-per-source',type=int,default=50); p.add_argument('--condition-ids',nargs='+'); p.add_argument('--sensitivity-dev-limit',type=int,default=None); 
-    p.add_argument('--proposal-variant',choices=['consensus','global'],default='consensus',help='New local channel-consensus method (default) or historical global PSSP')
+    p=argparse.ArgumentParser(); p.add_argument('--config',type=Path,help='JSON experiment settings'); p.add_argument('--track',choices=['prepare','calibrate','all','normal','operational','diagnostics','detection','low-fpr','ablation','hyperparameters','baseline-validation','matched','security','mathematics','runtime','order-effects','mechanism','source-parameters'],default='all'); p.add_argument('--data-dir',default='benchmark_data'); p.add_argument('--output',default='benchmark_results_cj_pssp'); p.add_argument('--download',action='store_true'); p.add_argument('--negative-hosts',type=int,default=1000); p.add_argument('--methods',nargs='+',default=['primary']); p.add_argument('--seed',type=int,default=42); p.add_argument('--max-hosts',type=int); p.add_argument('--case-limit',type=int); p.add_argument('--dev-limit',type=int); p.add_argument('--resume',action='store_true',help='SQLite always resumes completed matching cases'); p.add_argument('--mode',choices=['fast','full','smoke','pilot'],default='full'); p.add_argument('--workers',default=None); p.add_argument('--time-budget-hours',type=float,default=None,help='Deprecated compatibility option; ignored (no internal deadlines)'); p.add_argument('--export-zip',action='store_true'); p.add_argument('--dev-per-source',type=int,default=20); p.add_argument('--test-per-source',type=int,default=50); p.add_argument('--condition-ids',nargs='+'); p.add_argument('--sensitivity-dev-limit',type=int,default=None); 
+    p.add_argument('--proposal-variant',choices=['cj_pssp'],default='cj_pssp',help='Only production proposal: CJ-PSSP')
     p.add_argument('--include-diagnostics',action='store_true',help='Optional separate attack-order track')
     p.add_argument('--all-payloads',action=argparse.BooleanOptionalAction,default=False,help='Deprecated; extra payloads are prohibited')
     p.add_argument('--reviewer-experiments',action=argparse.BooleanOptionalAction,default=False,help='Run separate order-effect and mathematical mechanism studies')
@@ -52,7 +52,7 @@ def main():
     for r in dev:
         if sha(r['path'])!=r['sha256']: raise SystemExit('Development image changed')
     from watermark_pipeline.benchmark.runner import code_hash,environment
-    from watermark_pipeline.benchmark.proposal import gate_policy
+    from watermark_pipeline.benchmark.active_proposal import gate_policy
     signature=stable([[(r['id'],r['sha256']) for r in dev],args.seed,code_hash(),gate_policy(),args.proposal_variant,manifest['payload_protocol'],manifest['watermarks']])
     if args.track=='calibrate' or not profile_file.exists():
         from watermark_pipeline.benchmark.baseline_calibration import tune,MAIN_TARGET
@@ -120,11 +120,11 @@ def main():
         import numpy as np
         from watermark_pipeline.benchmark.fast_runtime import stratified_hosts
         from watermark_pipeline.benchmark.runner import profile_identity
-        p=profile; d=p.delta; variants={}
+        p=profile; variants={}
         for factor in (.8,.9,1.,1.1,1.2):
-            variants[f'A_period_scale_{factor}']=Proposal(Profile(p.indices,d*factor,p.down*factor,p.up*factor,{**p.metadata}))
-        for reserve in (.6,.7,.8):
-            variants[f'A_budget_fraction_{reserve}']=Proposal(Profile(p.indices,d,p.down,p.up,{**p.metadata,'budget_fraction':reserve}))
+            variants[f'A_period_scale_{factor}']=Proposal(p.modified(period=[d*factor for d in p.core.period]))
+        for h in (.15,.25,.35):
+            variants[f'A_width_{h}']=Proposal(p.modified(half_width=[h,h]))
         unique={}; seen=set()
         for name,m in variants.items():
             key=stable(profile_identity(m.profile))

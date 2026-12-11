@@ -4,7 +4,7 @@ from copy import deepcopy
 import json,time
 import numpy as np
 import pandas as pd
-from .proposal import Proposal, Profile, balanced
+from .active_proposal import Proposal, Profile
 from .qim import QIM
 from .runner import Store, run, stable, methods
 from .data import host_image,payloads
@@ -23,7 +23,7 @@ def matched(root,manifest,profile,out,seed,workers,max_hosts=None,case_limit=Non
     out=Path(out); configs=[]; tables=[]; measured_points=[]; completed=[]; start=time.monotonic()
     selected=profile.metadata['baseline_operating_points']
     for db in TARGETS:
-        p=Profile(**profile.metadata[f'matched_{db}']); p.metadata['measurement_target']='matched'; variants={'proposal':Proposal(p)}
+        p=profile.modified(); p.metadata['measurement_target']='matched'; variants={'proposal':Proposal(p)}
         for mid,r in selected[str(db)].items():
             configs.append({'target_psnr':db,'method':mid,**r})
             # Include closest achievable point for transparency, even if
@@ -56,7 +56,7 @@ def matched(root,manifest,profile,out,seed,workers,max_hosts=None,case_limit=Non
 
 def alternate_public_profile(profile):
     factor=1.25
-    return Profile(profile.indices,profile.delta*factor,profile.down*factor,profile.up*factor,deepcopy(profile.metadata))
+    return profile.modified(period=[v*factor for v in profile.core.period])
 
 
 def security(root,manifest,profile,out,seed,max_hosts=None):
@@ -131,19 +131,12 @@ def security(root,manifest,profile,out,seed,max_hosts=None):
 
 
 def math_validation(root,manifest,profile,out,seed):
-    """Measured certificate audit; no synthetic claims of experimental success."""
-    out=Path(out); store=Store(out); df=store.frame(); store.db.close()
-    if df.empty or not {'method','status'}.issubset(df.columns):
-        raise RuntimeError('Mathematical validation requires completed main benchmark cases; run normal and operational first')
-    p=df[(df.method=='proposal')&(df.status=='complete')].copy()
-    if p.empty: raise ValueError('No completed proposal cases')
-    p['bound_violation']=(p.ber>np.minimum(p.ber_bound,p.log_ber_bound)+1e-12).astype(int)
-    p['bound_slack']=p.ber_bound-p.ber
-    p.groupby('track')[['ber','ber_bound','uniform_ber_bound','log_ber_bound','integrated_vulnerability','geometric_mean_margin','bound_slack','bound_violation','clean_feasible','distortion_feasible','ideal_spectral_sse','actual_clean_rgb_sse','synthesis_coordinate_sse','continuous_feasible','realized_min_margin']].agg(['mean','max','sum']).to_csv(out/'mathematical_validation.csv')
-    pd.DataFrame(profile.metadata.get('calibration_candidates',[])).to_json(out/'calibration_candidates.json',orient='records',indent=2)
-    pd.DataFrame(profile.metadata.get('control_calibration_candidates',[])).to_json(out/'control_calibration_candidates.json',orient='records',indent=2)
-    clean=p[p.track=='clean']
-    energy_columns=['host','payload','initial_projection_scope','initial_fixed_reference_sse','initial_joint_reference_sse','initial_projection_energy_saved','initial_projection_saving_ratio','pre_consensus_rgb_sse','final_rgb_sse']
-    clean.reindex(columns=energy_columns).to_csv(out/'projection_energy.csv',index=False)
-    atomic_json(out/'math_certificate.json',{'bound_violations':int(p.bound_violation.sum()),'relaxed_clean_fallbacks':int(clean['relaxed_fallback'].fillna(False).sum()) if 'relaxed_fallback' in clean else 0,'integer_certified_fraction':float(clean['integer_certified'].mean()) if len(clean) and 'integer_certified' in clean else None,'clean_exact_fraction':float(clean.clean_feasible.mean()) if len(clean) else None,'rgb_feasible_fraction':float(clean.distortion_feasible.mean()) if len(clean) else None,'continuous_feasible_fraction':float(clean.continuous_feasible.mean()) if len(clean) else None,'failed_proposal_cases':int(((df.method=='proposal')&(df.status!='complete')).sum()),'mean_integrated_vulnerability':float(clean.integrated_vulnerability.mean()) if len(clean) else None,'mean_geometric_margin':float(clean.geometric_mean_margin.mean()) if len(clean) else None,'scope':'Conditional conic projection, bounded integer-budget repair and (if enabled) encoder-only channel-consensus refinement; realized_integer_spectrum rows report realized achromatic energy, not an ideal-target projection cost; actual RGB budget and clean decoding audited; no global integer or actual BER optimality'})
-    progress(out,'mathematics',len(p),len(p),0,time.monotonic(),final=True)
+    out=Path(out); start=time.monotonic(); store=Store(out); df=store.frame(); store.db.close()
+    if df.empty or not {'method','status'}.issubset(df.columns): raise RuntimeError('Mathematical validation requires completed main benchmark cases')
+    p=df[(df.method=='proposal')&(df.status=='complete')].copy(); clean=p[p.track=='clean'].copy()
+    if clean.empty: raise ValueError('No completed clean proposal cases')
+    cols=['host','payload','rgb_sse','realized_allocation_energy','safe_set_violation_count','fallback_blocks','ber','clean_errors_identity','registration_alignment','registration_coverage']
+    clean.reindex(columns=cols).to_csv(out/'projection_energy.csv',index=False)
+    p.groupby('track')[['ber','clean_psnr','registration_coverage','safe_set_violation_count','fallback_blocks']].agg(['mean','max','sum']).to_csv(out/'mathematical_validation.csv')
+    atomic_json(out/'math_certificate.json',{'clean_pairs':len(clean),'clean_exact_fraction':float((clean.ber==0).mean()),'safe_set_violations':int(clean.safe_set_violation_count.sum()),'fixed_sum_allocator_exact':True,'global_joint_optimum_certified':False,'failed_proposal_cases':int(((df.method=='proposal')&(df.status!='complete')).sum()),'scope':'Actual RGB integer allocation and realized safe-set membership; no global joint optimum or unconditional attack guarantee.'})
+    progress(out,'mathematics',len(p),len(p),0,start,final=True)

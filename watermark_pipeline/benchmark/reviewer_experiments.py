@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from .fast_runtime import atomic_json,progress,stratified_hosts,FAST_METHODS
 from .data import host_image
-from .proposal import Proposal,Profile,scales,parity,_REFS,_REF_GROUP,ROOT3
+from .active_proposal import Proposal,Profile
 from .runner import run,conditions,access
 
 METRICS=('nc','ber','ncc')
@@ -17,10 +17,8 @@ KEY=['host','payload','track','case','seed']
 def order_experiment(root,manifest,profile,out,seed,workers,max_hosts):
     """Same fixed images/payloads, A→B, B→A, A and B; no diagnostic headline score."""
     out=Path(out); start=time.monotonic(); sub=out/'order_effects'
-    if not profile.metadata.get('channel_consensus'):
-        raise ValueError('Order experiment expects the unified consensus proposal')
-    control=Profile(**profile.as_dict()); control.metadata['channel_consensus']=False
-    variants={'proposal':Proposal(profile),'A08_consensus_disabled':Proposal(control)}
+    control=profile.modified(registration=False)
+    variants={'proposal':Proposal(profile),'A03_registration_disabled':Proposal(control)}
     store=run(root,manifest,profile,sub,list(variants),'diagnostics',seed,max_hosts,None,variants,workers)
     frame=store.frame(); store.db.close(); cov=json.loads((sub/'progress_diagnostics.json').read_text())
     rows=[]
@@ -41,42 +39,22 @@ def order_experiment(root,manifest,profile,out,seed,workers,max_hosts):
 
 
 def mechanism_experiment(manifest,profile,out,max_hosts):
-    """Numerical check of exact cancellation for blockwise circular real filters.
-    Test actual host fields, not synthetic watermark robustness. Nonuniform gains
-    illustrate the boundary of the theorem and are not expected to be invariant.
-    """
-    from .local_fourier import order,NC,NB,IDS
-    out=Path(out);out.mkdir(parents=True,exist_ok=True);start=time.monotonic()
-    if profile.metadata.get('spectral_basis')!='mode_local16' or profile.metadata.get('chart')!='bandwise':
-        raise ValueError('Mechanism experiment requires mode-homogeneous chart')
-    model=Proposal(profile); hosts=stratified_hosts([h for h in manifest['hosts'] if h['split']=='test'],max_hosts)
-    bank=np.r_[profile.indices,_REFS]; groups=np.r_[profile._band_groups,_REF_GROUP]
-    packed=order()[bank[:,0]*256+bank[:,1]-1]; modes=packed%NC
-    if np.any(packed>=NB*NC) or any(len(np.unique(modes[groups==k]))!=1 for k in range(8)):
-        raise AssertionError('Carrier/reference mode homogeneity failed')
-    rng=np.random.default_rng(7821); rows=[]
+    from .cj_pssp import B,groups,allocate_integer,harmonic_decode
+    out=Path(out); start=time.monotonic(); rows=[]
+    hosts=stratified_hosts([h for h in manifest['hosts'] if h['split']=='test'],max_hosts)
     for h in hosts:
-
-        field=host_image(h['path']).astype(np.float64).sum(2)/ROOT3
-        s=model.forward(field); z=abs(s[profile._index_tuple])/scales(s,profile)
-        for kind in ('common_mode_gain','spatially_varying_gain'):
-            for rep in range(3):
-                gain=rng.uniform(.5,1.5,NC); raw=np.ones(NB*128); raw[:NB*NC]=np.tile(gain,NB)
-                if kind=='spatially_varying_gain': raw[:NB*NC]*=np.repeat(rng.uniform(.7,1.3,NB),NC)
-                scaled=s.copy(); scaled[:,1:]*=raw[order()].reshape(512,256)
-                observed=model.forward(model.inverse(scaled)); zz=abs(observed[profile._index_tuple])/scales(observed,profile)
-                error=np.abs(zz-z); relative=float(np.max(error/np.maximum(1.,np.abs(z))))
-                r={'host':h['id'],'channel':kind,'repeat':rep,'relative_max_coordinate_error':relative,'mean_abs_coordinate_error':float(error.mean()),'parity_disagreement_fraction':float(np.mean(parity(z,profile.delta)!=parity(zz,profile.delta))),'expected_invariance':kind=='common_mode_gain','status':'complete'}
-                if kind=='common_mode_gain' and relative>1e-9:r['status']='failed'
-                rows.append(r)
+        g=groups(host_image(h['path']))
+        for d in (-65,-17,0,17,65,128):
+            want=np.clip(np.full(g.shape[:2],d),-g.sum(2), (255-g).sum(2)); y=allocate_integer(g,want)
+            diff=y.astype(np.int32)-g; actual=int(np.sum(diff**2,dtype=np.int64))
+            cap=np.where(want[:,:,None]>=0,255-g,g); left=np.abs(want).copy(); expected=0
+            for j in range(1,256):
+                take=np.minimum(left,(cap>=j).sum(2)); expected+=int(np.sum(take*(2*j-1),dtype=np.int64)); left-=take
+                if not left.any():break
+            rows.append({'host':h['id'],'requested_sum':d,'energy':actual,'exact_energy':expected,'sum_errors':int(np.count_nonzero(diff.sum(2)!=want)),'orthogonality_error':float(np.max(abs(B@B.T-np.eye(2)))),'status':'complete'})
     frame=pd.DataFrame(rows);frame.to_csv(out/'mechanism_cases.csv',index=False)
-    good=frame[frame.status=='complete'] if len(frame) else frame
-    results=[]
-    if len(frame):
-        results=frame.groupby('channel').agg(cases=('status','size'),max_relative_error=('relative_max_coordinate_error','max'),mean_parity_disagreement=('parity_disagreement_fraction','mean')).reset_index().to_dict('records')
-    atomic_json(out/'mechanism_summary.json',{'planned':6*len(hosts),'complete':len(good),'failed':len(frame)-len(good),'channels':results,'scope':'Float orthogonal analysis, shared nonzero frequency gains and spatially varying gains. Not RGB quantization, JPEG or real geometric invariance; not a watermark recovery benchmark.'})
-    progress(out,'mechanism',6*len(hosts),len(good),len(frame)-len(good),start,final=True)
-
+    atomic_json(out/'mechanism_summary.json',{'cases':len(rows),'energy_mismatches':int((frame.energy!=frame.exact_energy).sum()) if len(frame) else 0,'sum_errors':int(frame.sum_errors.sum()) if len(frame) else 0,'scope':'Fixed-sum separable integer allocation on actual host pixels; not global joint projection optimality.'})
+    progress(out,'mechanism',len(rows),len(rows),0,start,final=True)
 
 def paired_metrics(frame,reference='proposal',comparators=None):
     """Host-cluster paired estimates; do not infer equivalence from overlapping CIs."""
@@ -123,7 +101,7 @@ def reviewer_analysis(out,frame):
         if cols:stages.groupby(['method','case','stage','operation'])[cols].agg(['mean','count']).to_csv(out/'reviewer_stage_metrics.csv')
     path=out/'ablation/all_cases.csv'
     if path.exists():
-        a=pd.read_csv(path,low_memory=False);paired_metrics(a,comparators=['A08_consensus_disabled']).to_csv(out/'reviewer_consensus_ablation.csv',index=False)
+        a=pd.read_csv(path,low_memory=False);paired_metrics(a,comparators=['A03_registration_disabled']).to_csv(out/'reviewer_registration_ablation.csv',index=False)
     det=[]
     for folder in (out,out/'low_fpr'):
         p=folder/'detection_results.csv'

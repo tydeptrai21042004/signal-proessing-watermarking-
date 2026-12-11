@@ -8,6 +8,7 @@ from watermark_pipeline.benchmark.proposal import Proposal, uniform_profile, bal
 from watermark_pipeline.baselines.common.chaos import arnold_scramble, arnold_unscramble
 from watermark_pipeline.baselines.methods.hess_nha2023 import _arnold_transform
 from watermark_pipeline.benchmark.runner import methods
+from watermark_pipeline.benchmark.active_proposal import Profile as ActiveProfile
 ROOT=Path(__file__).resolve().parents[1]
 
 class ProtocolTests(unittest.TestCase):
@@ -41,7 +42,7 @@ class ProtocolTests(unittest.TestCase):
         np.testing.assert_array_equal(pred,p.extract(marked)); self.assertEqual(diag,p.diagnostic(marked,t,s,wm))
     def test_parallel_resume_and_coverage(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d); manifest=prepare(ROOT,p/'data'); profile=uniform_profile(); ids=['dc_dm','proposal']
+            p=Path(d); manifest=prepare(ROOT,p/'data'); profile=ActiveProfile(); ids=['dc_dm','proposal']
             a=run(ROOT,manifest,profile,p/'serial',ids,'normal',max_hosts=1,case_limit=2)
             b=run(ROOT,manifest,profile,p/'parallel',ids,'normal',max_hosts=1,case_limit=2,workers=2)
             fa=a.frame().sort_values('id'); fb=b.frame().sort_values('id')

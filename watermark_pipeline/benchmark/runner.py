@@ -10,7 +10,7 @@ from scipy.stats import kendalltau
 from watermark_pipeline.shared.metrics import psnr,ssim,mse,nc,ncc,ber,to_bits
 from .attacks import normal60,apply_normal,normalize,Condition
 from .workflows import operational24,Engine,Workflow,pixel_hash
-from .proposal import Profile,Proposal
+from .active_proposal import Profile,Proposal
 from .qim import QIM
 from .recent_baselines import CAMDQIM,HahnDM
 from .data import host_image,payloads,sha,payload_manifest
@@ -23,7 +23,7 @@ NEW_BASELINES=FAST_METHODS[1:]
 NULL_COMPATIBLE={'proposal','dc_dm','hahn_dm2026','interblock_dct2023','hamidi_dft_dct2018'}
 
 def profile_identity(p):
-    return {'spectral_basis':p.metadata.get('spectral_basis','global_fft'),'channel_consensus':p.metadata.get('channel_consensus',False),'consensus_channels':p.metadata.get('consensus_channels','individual'),'indices':p.indices.tolist(),'delta':p.delta.tolist(),'down':p.down.tolist(),'up':p.up.tolist(),'chart':p.metadata.get('chart','global'),'band_units':p.metadata.get('band_units'),'objective':p.metadata.get('objective','fixed'),'budget_fraction':p.metadata.get('budget_fraction'),'target_psnr':p.metadata.get('target_psnr'),'projection_geometry':p.metadata['projection_geometry'],'integer_correction':p.metadata.get('integer_correction',False),'direct_repair':p.metadata.get('direct_repair',True),'joint_feasibility':p.metadata.get('joint_feasibility',True),'baseline_parameters':p.metadata.get('baseline_parameters',{}),'measurement_target':p.metadata.get('measurement_target','main')}
+    return {**p.as_dict(), 'metadata':{'baseline_parameters':p.metadata.get('baseline_parameters',{}),'measurement_target':p.metadata.get('measurement_target','main')}}
 
 def stable(x): return hashlib.sha256(json.dumps(x,sort_keys=True,default=str).encode()).hexdigest()
 
@@ -39,7 +39,7 @@ def environment():
     for name in ['numpy','scipy','Pillow','scikit-image','opencv-python-headless','pandas','numba','playwright','PyMuPDF','scikit-learn','PyWavelets']:
         try: packages[name]=md.version(name)
         except md.PackageNotFoundError: packages[name]=None
-    from .proposal import gate_policy
+    from .active_proposal import gate_policy
     return {'gate_policy':gate_policy(),'python':platform.python_version(),'platform':platform.platform(),'packages':packages,'jpeg':features.version_codec('jpg'),'jpeg2000':features.version_codec('jpg_2000'),'webp':features.version_module('webp')}
 
 def make_baseline(mid,params=None):
@@ -125,14 +125,6 @@ def _init_worker(profile,ids,variants):
         cv2.setNumThreads(1)
     except ImportError: pass
     _WORKER.update(profile=profile,methods=variants or methods(ids,profile),engine=Engine())
-    if any(isinstance(m,Proposal) for m in _WORKER['methods'].values()):
-        from .proposal import integer_realization,rgb_sse
-        from .conic import cone
-        from .integer_projection import budget_realization
-        cone(np.ones(2),np.ones(2),np.zeros(2),np.ones(2)*2,1.)
-        from .optimization import optimal_log_margins,optimal_quadratic_margins
-        z=np.zeros((1,1,3),np.uint8); integer_realization(z,np.zeros((1,1),np.float64)); rgb_sse(z,z); budget_realization(z,np.zeros((1,1),np.float64),1.)
-        optimal_log_margins(np.array([-1.,1.]),np.ones(2),2.,4.); optimal_quadratic_margins(np.array([-1.,1.]),np.ones(2),2.,4.)
     Finalize(_WORKER['engine'],_WORKER['engine'].__exit__,args=(None,None,None),exitpriority=10)
 
 def _evaluate_task(task):
@@ -144,12 +136,10 @@ def _evaluate_task(task):
     watermark_digest=hashlib.sha256(np.packbits(to_bits(wm)).tobytes()).hexdigest()
     def embed():
         start=time.perf_counter(); target=syn=clipped=energy=None
-        if isinstance(method,Proposal): marked,target,clipped,energy=method._embed(host.copy(),wm.copy()); key=None
-        else: marked,key=method.embed(host.copy(),wm.copy())
+        marked,key=method.embed(host.copy(),wm.copy())
         if marked.shape!=host.shape or marked.dtype!=np.uint8: raise ValueError('Common marked-image interface mismatch')
         elapsed=(time.perf_counter()-start)*1000
         cert_start=time.perf_counter()
-        if target is not None: syn=method.observe(marked)-target
         audit=method.last_audit if isinstance(method,Proposal) else {}
         return marked,key,target,syn,clipped,elapsed,energy,(time.perf_counter()-cert_start)*1000,audit
     try: marked,key,target,syn,clipped,embms,spectral_sse,cert_ms,audit=embedding_cache(out,ek,embed); err=None
@@ -167,10 +157,7 @@ def _evaluate_task(task):
             def extract(img): return method.extract(img,key,host_rgb=host if access(mid).startswith('non_blind') else None)
             def measured(y):
                 start=time.perf_counter()
-                if isinstance(method,Proposal):
-                    z=method.observe(y); pred=method.decode_coordinates(z); extms=(time.perf_counter()-start)*1000
-                    return pred,method.diagnostic_coordinates(z,target,syn),extms
-                pred=extract(y); return pred,{},(time.perf_counter()-start)*1000
+                pred=extract(y); return pred,dict(method.last_decode) if isinstance(method,Proposal) else {},(time.perf_counter()-start)*1000
             last_stage=[]
             def stage(img):
                 y=normalize(img); pred,diag,extms=measured(y); last_stage[:]=[pred,diag,extms]
@@ -181,17 +168,8 @@ def _evaluate_task(task):
             pred,diag,extms=last_stage if last_stage else measured(yn)
             if pred.shape!=wm.shape or not np.all((pred==0)|(pred==255)): raise ValueError('Nonbinary or incorrectly shaped recovered watermark')
             b=ber(wm,pred); distortion=mse(host,yn); case_psnr=float("inf") if distortion==0 else float(10*math.log10(255.0**2/distortion)); row.update(status='complete',attack_input_sha256=pixel_hash(marked),attack_output_sha256=pixel_hash(y),receiver_input_sha256=pixel_hash(yn),attack_changed=bool(pixel_hash(marked)!=pixel_hash(y)),ber=b,nc=nc(wm,pred),ncc=ncc(wm,pred),bit_accuracy=1-b,exact_recovery=int(b==0),recovery=int(b<=.1),psnr=case_psnr,ssim=ssim(host,yn),mse=distortion,clean_psnr=clean_psnr,clean_ssim=clean_ssim,detector_key_pickle_bytes=key_bytes,embed_ms=embms,extract_ms=extms,trace=trace,prediction=np.packbits(to_bits(pred)).tobytes().hex(),truth=truth_hex,native_height=y.shape[0],native_width=y.shape[1])
-            if target is not None:
-                centres=np.floor(target/method.profile.delta+.5)*method.profile.delta
-                from .optimization import energy_budget
-                md=method.profile.metadata
-                continuous_budget=audit['effective_continuous_budget'] if md.get('objective','fixed')!='fixed' else None
-                row.update(diag,**audit,certification_ms=cert_ms,continuous_budget=continuous_budget,continuous_feasible=None if continuous_budget is None else int(spectral_sse<=audit['effective_continuous_budget']+1e-6),synthesis_clipped=clipped,clean_feasible=int(np.array_equal(method.decode_coordinates(target+syn),wm)),target_psnr=method.profile.metadata.get('target_psnr'),distortion_feasible=int(clean_psnr>=method.profile.metadata.get('target_psnr',0)),spectral_energy_kind='realized_achromatic' if audit.get('diagnostic_target')=='realized_integer_spectrum' else 'continuous_target',ideal_spectral_sse=spectral_sse,actual_clean_rgb_sse=float(mse(host,marked)*host.size),synthesis_coordinate_sse=float(2*np.sum(syn**2)))
-                if t=='clean':
-                    margin=np.minimum(target-centres+method.profile.delta/2,centres+method.profile.delta/2-target)/(method.profile.delta/2)
-                    row.update({f'vulnerable_{i:02d}':float(np.mean(margin<=i/10)) for i in range(1,11)})
-                row['bound_violation']=int(b>min(row['ber_bound'],row['log_ber_bound'])+1e-12)
-                # A violated bound is evidence, not an execution failure.
+            if isinstance(method,Proposal):
+                row.update({k:v for k,v in audit.items() if k not in {"method","psnr"}},**diag,certification_ms=cert_ms,actual_clean_rgb_sse=float(mse(host,marked)*host.size))
         except Exception as e: row.update(status='failed',error=f'{type(e).__name__}: {e}')
         rows.append(row)
     return rows
@@ -383,11 +361,7 @@ def run_detection(root,manifest,profile,out,ids,seed=42,case_limit=None,workers=
         merged=positives.merge(dt,on=['method','track','case','payload'],how='left'); merged['outcome_satisfied']=np.where(merged.outcome=='recover',merged.recovery,np.where(merged.target_resolvable==True,(merged.bit_accuracy>merged.threshold).astype(float),np.nan)); merged[['id','method','track','case','payload','outcome','outcome_satisfied']].to_csv(report_dir/'outcome_results.csv',index=False)
 
 def ablations(profile):
-    names={'fixed_reference':'A01_fixed_reference','radial_reference':'A02_radial_reference','point_coset':'A03_point_coset','guarded_qim':'A04_guarded_qim','single_attack_calibration':'A05_single_attack_calibration','integer_repair_disabled':'A06_integer_repair_disabled','free_frequency_disabled':'A07_free_frequency_disabled','consensus_disabled':'A08_consensus_disabled'}
-    variants={'proposal':Proposal(profile)}
-    for k,v in profile.metadata['ablation_profiles'].items():
-        p=Profile(**v)
-        if k=='integer_repair_disabled':
-            p.metadata.update(direct_repair=False,integer_correction=False,joint_feasibility=False)
-        variants[names[k]]=Proposal(p)
-    return variants
+    return {'proposal':Proposal(profile),
+            'A01_narrow_safe_set':Proposal(profile.modified(half_width=[.01,.01])),
+            'A02_single_harmonic':Proposal(profile.modified(fusion=False)),
+            'A03_registration_disabled':Proposal(profile.modified(registration=False))}

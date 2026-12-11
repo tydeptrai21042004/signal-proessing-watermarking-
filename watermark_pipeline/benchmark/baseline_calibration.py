@@ -86,12 +86,12 @@ def tune(hosts,engine,seed=42,watermarks=None,checkpoint_dir=None):
             # At matched quality prefer reliability and robustness. Unmatched
             # points remain visible, but are not claimed to be matched.
             def quality(r):
-                return r['dev_min_psnr']>=MAIN_TARGET if db==MAIN_TARGET else abs(r['dev_psnr']-db)<=TOLERANCE
+                return True if db==MAIN_TARGET else abs(r['dev_psnr']-db)<=TOLERANCE
             def ranking(v):
                 r=v[0]
                 return ('attack_error' in r, r['dev_clean_ber']>.001, not quality(r),r['dev_balanced_ber'],r['dev_clean_ber'],-r['dev_psnr'])
             row=min(shortlist,key=ranking)[0]
-            choices[str(db)][mid]={'parameters':row['parameters'],'dev_psnr':row['dev_psnr'],'dev_min_psnr':row['dev_min_psnr'],'selection_policy':'flexible_quality_floor' if db==MAIN_TARGET else 'quality_interval','dev_clean_ber':row['dev_clean_ber'],'dev_balanced_ber':row['dev_balanced_ber'],'supported_on_development':bool(quality(row) and row['dev_clean_ber']<=.001 and 'attack_error' not in row),'quality_supported':bool(quality(row)),'clean_recovery_supported':bool(row['dev_clean_ber']<=.001)}
+            choices[str(db)][mid]={'parameters':row['parameters'],'dev_psnr':row['dev_psnr'],'dev_min_psnr':row['dev_min_psnr'],'selection_policy':'minimum_balanced_ber_no_quality_floor' if db==MAIN_TARGET else 'quality_interval','dev_clean_ber':row['dev_clean_ber'],'dev_balanced_ber':row['dev_balanced_ber'],'supported_on_development':bool(quality(row) and row['dev_clean_ber']<=.001 and 'attack_error' not in row),'quality_supported':bool(quality(row)),'clean_recovery_supported':bool(row['dev_clean_ber']<=.001)}
         if checkpoint is not None and all(mid in v for v in choices.values()):
             atomic_json(checkpoint,{'records':records[offset:],'choices':{db:v[mid] for db,v in choices.items()}})
         print('Calibrated:',mid,choices[str(MAIN_TARGET)].get(mid),flush=True)

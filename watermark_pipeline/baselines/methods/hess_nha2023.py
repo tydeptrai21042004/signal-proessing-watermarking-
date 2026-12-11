@@ -241,6 +241,7 @@ class HessNha2023Hessenberg:
             "sat_elems_high": int(sat_elems_high),
             "action_counts": dict(action_counts),
         }
+        self.last_embedding_stats=stats
         key = HessNha2023Key(
             watermark_shape=wm.shape,
             block_size=self.block_size,
@@ -251,7 +252,7 @@ class HessNha2023Hessenberg:
             arnold_period=self.arnold_period,
             embed_channels=self.embed_channels,
             mode=self.mode,
-            stats=stats,
+            stats={},
             layout=self.layout,
         )
         return out, key

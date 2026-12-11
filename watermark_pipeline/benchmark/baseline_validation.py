@@ -22,7 +22,7 @@ def validate(root,manifest,out,ids=None,max_hosts=2):
     pf=out/'public_profile.json'; calibrated=json.loads(pf.read_text()).get('metadata',{}).get('baseline_parameters',{}) if pf.exists() else {}
     jpeg=next(c for c in normal60() if c.family=='jpeg' and c.params.get('quality')==70)
     for mid in ids:
-        modes=['common4096_default']+(['common4096_calibrated'] if mid in calibrated else [])+(['source_full_spectrum_check'] if mid=='hamidi_dft_dct2018' else [])
+        modes=['common4096_default']+(['common4096_calibrated'] if mid in calibrated else [])+(['source_full_spectrum_check'] if mid=='hamidi_dft_dct2018' else [])+(['source_native32_check'] if mid=='hess_nha2023' else [])
         for mode in modes:
             for h in hosts:
                 for label,wm in payloads(root,h['id'],manifest.get('seed',42)):
@@ -33,6 +33,11 @@ def validate(root,manifest,out,ids=None,max_hosts=2):
                         if mode=='source_full_spectrum_check':
                             from .literature_baselines import HamidiFullSpectrumCheck
                             method=HamidiFullSpectrumCheck(); row['disclosure']='One bit per full-spectrum DCT block; real-IDFT projection disclosed; not ranked or certified author reproduction'
+                        elif mode=='source_native32_check':
+                            wm=np.asarray(Image.fromarray(wm).resize((32,32),Image.Resampling.NEAREST),dtype=np.uint8)
+                            method=HessNha2023Hessenberg(mode='paper',wm_size=32,layout='sequential')
+                            method.benchmark_parameters={'quantization_step':65.,'alpha':3.2,'wm_size':32,'layout':'sequential'}
+                            row['disclosure']='Native capacity and parameters, resized study logo; not reproduction of published numerical tables'
                         else: method=make_baseline(mid,calibrated.get(mid) if mode=='common4096_calibrated' else None)
                         row.update(payload_bits=wm.size,watermark_sha256=hashlib.sha256(np.packbits(to_bits(wm)).tobytes()).hexdigest(),parameters=json.dumps(getattr(method,'benchmark_parameters',{'delta':18.75,'rounds':24,'structure':'full_spectrum_real_projection'}),sort_keys=True))
                         marked,key=method.embed(host.copy(),wm.copy()); pred=method.extract(marked,key)

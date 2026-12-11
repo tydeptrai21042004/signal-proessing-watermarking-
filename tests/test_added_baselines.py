@@ -6,7 +6,8 @@ from PIL import Image
 from watermark_pipeline.benchmark.recent_baselines import CAMDQIM,HahnDM,hahn_basis,hahn_bits,hahn_targets,canonical_label
 from watermark_pipeline.benchmark.qim import QIM
 from watermark_pipeline.benchmark.runner import methods,access,NEW_BASELINES,BLIND,SIDE,run
-from watermark_pipeline.benchmark.proposal import balanced,uniform_profile
+from watermark_pipeline.benchmark.proposal import balanced
+from watermark_pipeline.benchmark.active_proposal import Profile
 from watermark_pipeline.benchmark.attacks import normal60,apply_normal
 from watermark_pipeline.benchmark.workflows import operational24,Engine
 from watermark_pipeline.benchmark.data import prepare
@@ -40,6 +41,6 @@ class AddedBaselines(unittest.TestCase):
                 for c in operational24(): self.assertEqual(m.extract(e.apply(y,c)[0],k).shape,(64,64),mid+':'+c.id)
     def test_runner(self):
         with TemporaryDirectory() as d:
-            p=Path(d);manifest=prepare(ROOT,p/'data');st=run(ROOT,manifest,uniform_profile(),p/'out',NEW_BASELINES,'normal',max_hosts=1,case_limit=2)
+            p=Path(d);manifest=prepare(ROOT,p/'data');st=run(ROOT,manifest,Profile(),p/'out',NEW_BASELINES,'normal',max_hosts=1,case_limit=2)
             frame=st.frame();self.assertEqual(len(frame),4*len(NEW_BASELINES));self.assertTrue((frame.status=='complete').all(),frame.to_string());st.db.close()
 if __name__=='__main__': unittest.main()

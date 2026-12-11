@@ -1,3 +1,5 @@
+> **Current production revision: CJ-PSSP.** See [APPLY_CJ_PSSP_REVISION.md](APPLY_CJ_PSSP_REVISION.md) for the active method, validation and launch instructions. Earlier Fourier/conic descriptions below are historical.
+
 # Public-Parameter Safe-Set Projection
 
 Research software for blind RGB image watermarking and reproducible evaluation under single operations and ordered processing chains. **Current cumulative patch:** see [APPLY_FINAL_REVISION.md](APPLY_FINAL_REVISION.md) for authoritative protocol, actual evidence and remaining limitations. The main method uses orthogonal 16×16 local Fourier analysis, mode-homogeneous references and encoder-only channel consensus. The proposed method allocates geometric-mean Fourier safety margins, then jointly projects carrier and reference magnitudes onto the corresponding convex safe cones. It accepts an integer RGB realization only when the hard distortion and clean-decoding checks pass. The decoder uses a fixed public spectral profile; it does not require the host or a private embedding key.
