@@ -39,21 +39,22 @@ def order_experiment(root,manifest,profile,out,seed,workers,max_hosts):
 
 
 def mechanism_experiment(manifest,profile,out,max_hosts):
-    from .cj_pssp import B,groups,allocate_integer,harmonic_decode
+    from .ja_pssp import JourneyProjection
     out=Path(out); start=time.monotonic(); rows=[]
     hosts=stratified_hosts([h for h in manifest['hosts'] if h['split']=='test'],max_hosts)
+    ell=np.array([.299,.587,.114]); norm2=ell@ell
     for h in hosts:
-        g=groups(host_image(h['path']))
+        x=host_image(h['path']).astype(np.float64)
+        model=JourneyProjection(); base=model.analysis(x)
+        # Unclipped real-valued mechanism tests, deliberately separate from uint8 attacks.
         for d in (-65,-17,0,17,65,128):
-            want=np.clip(np.full(g.shape[:2],d),-g.sum(2), (255-g).sum(2)); y=allocate_integer(g,want)
-            diff=y.astype(np.int32)-g; actual=int(np.sum(diff**2,dtype=np.int64))
-            cap=np.where(want[:,:,None]>=0,255-g,g); left=np.abs(want).copy(); expected=0
-            for j in range(1,256):
-                take=np.minimum(left,(cap>=j).sum(2)); expected+=int(np.sum(take*(2*j-1),dtype=np.int64)); left-=take
-                if not left.any():break
-            rows.append({'host':h['id'],'requested_sum':d,'energy':actual,'exact_energy':expected,'sum_errors':int(np.count_nonzero(diff.sum(2)!=want)),'orthogonality_error':float(np.max(abs(B@B.T-np.eye(2)))),'status':'complete'})
+            delta=d*ell/norm2
+            realized=float(delta@delta); expected=float(d*d/norm2)
+            shifted=model.analysis(x+d)
+            dc_error=float(np.max(np.abs((shifted-base)[:,:,model.ix[0],model.ix[1]])))
+            rows.append({'host':h['id'],'requested_luminance_change':d,'energy':realized,'exact_energy':expected,'constraint_error':float(abs(ell@delta-d)),'zero_dc_error':dc_error,'status':'complete'})
     frame=pd.DataFrame(rows);frame.to_csv(out/'mechanism_cases.csv',index=False)
-    atomic_json(out/'mechanism_summary.json',{'cases':len(rows),'energy_mismatches':int((frame.energy!=frame.exact_energy).sum()) if len(frame) else 0,'sum_errors':int(frame.sum_errors.sum()) if len(frame) else 0,'scope':'Fixed-sum separable integer allocation on actual host pixels; not global joint projection optimality.'})
+    atomic_json(out/'mechanism_summary.json',{'cases':len(rows),'continuous_energy_mismatches':int((abs(frame.energy-frame.exact_energy)>1e-8).sum()),'continuous_constraint_errors':int((frame.constraint_error>1e-8).sum()),'max_zero_dc_error':float(frame.zero_dc_error.max()),'scope':'Unclipped continuous RGB minimum-norm identity and zero-DC brightness cancellation; not integer optimality.'})
     progress(out,'mechanism',len(rows),len(rows),0,start,final=True)
 
 def paired_metrics(frame,reference='proposal',comparators=None):

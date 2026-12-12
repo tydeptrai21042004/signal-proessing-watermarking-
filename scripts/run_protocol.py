@@ -28,7 +28,7 @@ def orchestrate(args):
     root=Path(__file__).resolve().parents[1]; script=root/'scripts/run_experiments.py'
     out=Path(args.output).resolve(); data=Path(args.data_dir).resolve()
     # Isolate changed protocol from earlier outputs and from other execution modes.
-    if args.output=='benchmark_results_cj_pssp': out=out.with_name('benchmark_results_cj_pssp_'+args.mode)
+    if args.output=='benchmark_results_ja_pssp': out=out.with_name('benchmark_results_ja_pssp_'+args.mode)
     if args.data_dir=='benchmark_data': data=data.with_name('benchmark_data_'+args.mode)
     out.mkdir(parents=True,exist_ok=True)
     fast=args.mode=='fast'; smoke=args.mode=='smoke'; workers=worker_count(args.workers or 'auto')

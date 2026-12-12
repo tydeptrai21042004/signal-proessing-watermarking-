@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Actual smoke of the reviewer expansion using the fixed CJ-PSSP profile."""
+"""Actual smoke of the reviewer expansion using the fixed JA-PSSP profile."""
 import os,sys,argparse
 from pathlib import Path
 for k in ('OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS'):os.environ[k]='1'

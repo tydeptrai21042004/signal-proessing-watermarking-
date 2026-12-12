@@ -53,7 +53,7 @@ def audit_results(out):
     check('proposal_all_embeddings_succeeded',sum(int(r['complete']) for r in q)==pairs and sum(int(r['failed']) for r in q)==0 and read('math_certificate.json').get('clean_exact_fraction')==1 and read('math_certificate.json').get('rgb_feasible_fraction')==1,f'Require all {pairs} clean embeddings to meet both quality criteria')
     # The historical random-payload regression is separate from the current protocol.
     cert=read('math_certificate.json')
-    check('proposal_clean_rgb_certificate',cert.get('clean_exact_fraction')==1 and cert.get('rgb_feasible_fraction')==1 and cert.get('integer_certified_fraction')==1 and cert.get('failed_proposal_cases')==0,'Require zero clean errors and RGB feasibility on all recorded proposal cases')
+    check('proposal_clean_rgb_certificate',cert.get('clean_exact_fraction')==1 and cert.get('safe_set_violations')==0 and cert.get('failed_proposal_cases')==0,'Descriptive only: zero clean errors and realized guarded membership; not integer optimum')
     p=out/'baseline_validation.csv'; b=list(csv.DictReader(p.open())) if p.is_file() else []
     check('baseline_source_coverage',set(r.get('method') for r in b)==set(SOURCES),'Seven distinct paper adapters required')
     check('native_reproduction_verified',bool(b) and all(str(r.get('paper_reproduction_verified')).lower()=='true' for r in b),'Paper-guided execution is not native-paper reproduction')

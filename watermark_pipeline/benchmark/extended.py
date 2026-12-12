@@ -39,12 +39,12 @@ def matched(root,manifest,profile,out,seed,workers,max_hosts=None,case_limit=Non
         t['target_within_tolerance']=abs(t.psnr_offset)<=TOLERANCE
         t['matching_tolerance_db']=TOLERANCE
         cases=pd.read_csv(sub/'all_cases.csv'); good=cases[cases.status=='complete'].copy()
-        quality=good[['method','host','payload','case','track','clean_psnr','ber']].copy(); quality['target_psnr']=db; quality['psnr_offset']=quality.clean_psnr-db; quality['target_within_tolerance']=abs(quality.psnr_offset)<=TOLERANCE; quality['integer_certified']=good['integer_certified'] if 'integer_certified' in good else None
+        quality=good[['method','host','payload','case','track','clean_psnr','ber','nc','ncc']].copy(); quality['target_psnr']=db; quality['psnr_offset']=quality.clean_psnr-db; quality['target_within_tolerance']=abs(quality.psnr_offset)<=TOLERANCE; quality['integer_certified']=good['integer_certified'] if 'integer_certified' in good else None
         measured_points.append(quality)
-        ref=good[good.method=='proposal'][['host','payload','case','clean_psnr','ber']].rename(columns={'clean_psnr':'proposal_psnr','ber':'proposal_ber'})
+        ref=good[good.method=='proposal'][['host','payload','case','clean_psnr','ber','nc','ncc']].rename(columns={'clean_psnr':'proposal_psnr','ber':'proposal_ber','nc':'proposal_nc','ncc':'proposal_ncc'})
         paired=good.merge(ref,on=['host','payload','case']); paired['psnr_gap']=paired.clean_psnr-paired.proposal_psnr
         eligible=paired[(abs(paired.psnr_gap)<=TOLERANCE)&(abs(paired.clean_psnr-db)<=TOLERANCE)&(abs(paired.proposal_psnr-db)<=TOLERANCE)]
-        stats=eligible.groupby(['method','track']).agg(paired_target_cases=('ber','size'),paired_target_ber=('ber','mean'),paired_proposal_ber=('proposal_ber','mean')).reset_index()
+        stats=eligible.groupby(['method','track']).agg(paired_target_cases=('ber','size'),paired_target_ber=('ber','mean'),paired_proposal_ber=('proposal_ber','mean'),paired_target_nc=('nc','mean'),paired_proposal_nc=('proposal_nc','mean'),paired_target_ncc=('ncc','mean'),paired_proposal_ncc=('proposal_ncc','mean')).reset_index()
         t=t.merge(stats,on=['method','track'],how='left'); t['paired_target_cases']=t.paired_target_cases.fillna(0).astype(int); tables.append(t)
     if measured_points:
         pd.concat(measured_points,ignore_index=True).to_csv(out/'matched_case_quality.csv',index=False)
@@ -135,8 +135,8 @@ def math_validation(root,manifest,profile,out,seed):
     if df.empty or not {'method','status'}.issubset(df.columns): raise RuntimeError('Mathematical validation requires completed main benchmark cases')
     p=df[(df.method=='proposal')&(df.status=='complete')].copy(); clean=p[p.track=='clean'].copy()
     if clean.empty: raise ValueError('No completed clean proposal cases')
-    cols=['host','payload','rgb_sse','realized_allocation_energy','safe_set_violation_count','fallback_blocks','ber','clean_errors_identity','registration_alignment','registration_coverage']
+    cols=['host','payload','rgb_sse','realized_target_coordinate_rmse','safe_set_violation_count','min_identity_margin','ber','clean_errors_identity','registration_alignment','registration_coverage']
     clean.reindex(columns=cols).to_csv(out/'projection_energy.csv',index=False)
-    p.groupby('track')[['ber','clean_psnr','registration_coverage','safe_set_violation_count','fallback_blocks']].agg(['mean','max','sum']).to_csv(out/'mathematical_validation.csv')
-    atomic_json(out/'math_certificate.json',{'clean_pairs':len(clean),'clean_exact_fraction':float((clean.ber==0).mean()),'safe_set_violations':int(clean.safe_set_violation_count.sum()),'fixed_sum_allocator_exact':True,'global_joint_optimum_certified':False,'failed_proposal_cases':int(((df.method=='proposal')&(df.status!='complete')).sum()),'scope':'Actual RGB integer allocation and realized safe-set membership; no global joint optimum or unconditional attack guarantee.'})
+    p.groupby('track')[['ber','clean_psnr','registration_coverage','safe_set_violation_count','realized_target_coordinate_rmse']].agg(['mean','max','sum']).to_csv(out/'mathematical_validation.csv')
+    atomic_json(out/'math_certificate.json',{'clean_pairs':len(clean),'clean_exact_fraction':float((clean.ber==0).mean()),'safe_set_violations':int(clean.safe_set_violation_count.sum()),'fixed_sum_allocator_exact':None,'continuous_minimum_energy_projection':True,'global_joint_optimum_certified':False,'failed_proposal_cases':int(((df.method=='proposal')&(df.status!='complete')).sum()),'scope':'Continuous minimum-energy RGB projection, rounded/clipped three-pass realization; measured safe-set membership. No integer optimality claim.'})
     progress(out,'mathematics',len(p),len(p),0,start,final=True)

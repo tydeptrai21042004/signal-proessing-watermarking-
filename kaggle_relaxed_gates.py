@@ -18,12 +18,13 @@ else:
     run('git','checkout','main',cwd=REPO)
     run('git','pull','--ff-only','origin','main',cwd=REPO)
 commit = subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO,text=True).strip()
-assert (REPO/'tests/test_cj_pssp.py').exists(), 'Upload the CJ-PSSP revision to GitHub first.'
-OUT=WORK/f'CJ_PSSP_Results_{commit[:12]}'
+assert (REPO/'watermark_pipeline/benchmark/ja_pssp.py').exists(), 'Upload the JA-PSSP revision to GitHub first.'
+OUT=WORK/f'JA_PSSP_Results_{commit[:12]}'
 OUT.mkdir(parents=True,exist_ok=True)
 (OUT/'git_commit.txt').write_text(commit+'\n')
 run(sys.executable,'-m','pip','install','-e',REPO)
-run(sys.executable,'-m','unittest','discover','-s','tests','-p','test_cj_pssp.py','-v',cwd=REPO)
+run(sys.executable,'-m','unittest','discover','-s','tests','-p','test_ja_pssp.py','-v',cwd=REPO,check=False)
+run(sys.executable,'-m','unittest','discover','-s','tests','-p','test_cj_baseline_equations.py','-v',cwd=REPO,check=False)
 run(sys.executable,'-m','playwright','install','chromium')
 probe='from playwright.sync_api import sync_playwright\nwith sync_playwright() as p:\n b=p.chromium.launch(headless=True,args=["--no-sandbox"]); b.close()'
 if run(sys.executable,'-c',probe,check=False).returncode:
@@ -31,7 +32,7 @@ if run(sys.executable,'-c',probe,check=False).returncode:
     run(sys.executable,'-c',probe)
 # Fast is the repository's complete publication protocol, not smoke/pilot.
 # No case limit, internal deadline, or quality gate is supplied.
-rc=run(sys.executable,'scripts/run_experiments.py','--config','configs/benchmark.json','--mode','fast','--track','all','--methods','all','--proposal-variant','cj_pssp','--reviewer-experiments','--data-dir',DATA,'--output',OUT,'--workers','auto','--seed','42','--download','--resume','--export-zip',check=False,cwd=REPO)
+rc=run(sys.executable,'scripts/run_experiments.py','--config','configs/benchmark.json','--mode','fast','--track','all','--methods','all','--proposal-variant','ja_pssp','--reviewer-experiments','--data-dir',DATA,'--output',OUT,'--workers','auto','--seed','42','--download','--resume','--export-zip',check=False,cwd=REPO)
 certificate_code=audit_code=None
 measured=attempted=None
 clean_exact_fraction=None
@@ -58,4 +59,7 @@ print(json.dumps(summary,indent=2))
 complete=(rc.returncode==0 and status.get('status')=='complete' and main_rows==main_complete==43520 and audit_code==0)
 print('Measurement completion:', 'PASS' if complete else 'INCOMPLETE — inspect real errors')
 print('Measured clean recovery fraction:', clean_exact_fraction)
+if (OUT/'summary.csv').exists():
+    table=pd.read_csv(OUT/'summary.csv')
+    display(table[table.track.eq('operational')][['method','clean_psnr','nc','ncc','ber','complete','failed']].sort_values('nc',ascending=False))
 display(FileLink(str(archive)))

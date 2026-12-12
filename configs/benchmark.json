@@ -7,10 +7,10 @@
   "workers": "auto",
   "seed": 42,
   "data_dir": "benchmark_data",
-  "output": "benchmark_results_cj_pssp",
+  "output": "benchmark_results_ja_pssp",
   "resume": true,
   "export_zip": true,
-  "proposal_variant": "cj_pssp",
+  "proposal_variant": "ja_pssp",
   "include_diagnostics": false,
   "reviewer_experiments": true
 }

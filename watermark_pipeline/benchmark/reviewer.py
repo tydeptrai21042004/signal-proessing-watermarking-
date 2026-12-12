@@ -28,7 +28,7 @@ def sequential_runtime(root, manifest, profile, out, seed, max_hosts=3):
                     t=time.perf_counter()
                     try:
                         y,k=m.embed(x,w); t1=time.perf_counter(); pred=m.extract(y,k); t2=time.perf_counter()
-                        audit=getattr(m,'last_audit',{}); r['embedding_path']='joint_feasibility' if audit.get('joint_feasibility') else 'direct_repair' if audit.get('direct_repair') else 'normal' if mid=='proposal' else 'baseline'
+                        audit=getattr(m,'last_audit',{}); r['embedding_path']='continuous_projection_integer_realization' if mid=='proposal' else 'baseline'
                         r.update(status='complete',embed_ms=(t1-t)*1000,extract_ms=(t2-t1)*1000,clean_ber=ber(w,pred),clean_psnr=psnr(x,y),attempt_ms=(t2-t)*1000)
                     except Exception as exc: r.update(error=f'{type(exc).__name__}: {exc}',attempt_ms=(time.perf_counter()-t)*1000)
                     rows.append(r)
@@ -52,14 +52,14 @@ def evidence_map(out):
     def add(id,request,paths,remaining):
         found=[p for p in paths if (out/p).is_file() and (out/p).stat().st_size>0]
         rows.append(dict(comment=id,request=request,expected_outputs='; '.join(paths),available_outputs='; '.join(found),artifact_status='present_check_coverage' if len(found)==len(paths) else 'missing_or_partial',remaining=remaining))
-    add('R1.1','Distinction from QIM and guard intervals',['ablation/summary.csv','ablation_scope.json','mathematical_validation.csv','math_certificate.json'],'Explain fixed-sum integer optimality and compare direct controls; novelty and general superiority not guaranteed.')
-    add('R1.2','Connection with ordered chains',['reviewer_order_effects.csv','reviewer_order_coverage.json','journey_stages.csv','generalization_summary.csv','reviewer_registration_ablation.csv'],'Discuss single-only versus joint calibration; do not claim analytic invariance to nonlinear chains.')
+    add('R1.1','Distinction from QIM and guard intervals',['ablation/summary.csv','ablation_scope.json','mathematical_validation.csv','math_certificate.json'],'Explain continuous minimum-energy projection and compare direct controls; novelty and general superiority not guaranteed.')
+    add('R1.2','Connection with ordered chains',['reviewer_order_effects.csv','reviewer_order_coverage.json','journey_stages.csv','generalization_summary.csv','reviewer_registration_ablation.csv'],'Discuss the frozen codec-conditioned period allocation; do not claim analytic invariance to nonlinear chains.')
     add('R1.3','Fair receiver-access and payload comparisons',['summary.csv','distortion_matched.csv','baseline_validation.csv','baseline_calibration.json','coverage.csv','reviewer_access_summary.csv','source_parameter_protocol.json','source_parameters/summary.csv'],'Native-paper reproduction not certified; report unmatched and side-information cases separately.')
     add('R1.4','Empirical false positives and wrong messages',['detection_results.csv','wrong_message_scores.csv','outcome_results.csv','low_fpr/detection_results.csv','reviewer_detection_audit.csv'],'Check finite threshold, confidence bounds, sample count and negative/positive coverage; excluded access classes require a defined null protocol.')
     add('R1.5','Expanded dataset and recent methods',['dataset_manifest.json','summary.csv','baseline_validation.csv','reviewer_paired_metrics.csv','reviewer_strata.csv'],'Verify dataset independence, the two fixed watermark hashes per host, and native source reproduction; assess additional modern methods in related work.')
     add('R2.1','Motivation and concise contributions',[],'Manuscript revision: explain why order, receiver access and task outcome change decisions; use three concise contributions.')
     add('R2.2','Reference order and updated literature',[],'Verify reviewer-suggested bibliographic records; discuss relevance, not automatic inclusion as baselines; order citations by first appearance.')
-    add('R2.3','Theoretical explanation of results',['math_certificate.json','mathematical_validation.csv','projection_energy.csv','mechanism_summary.json','reviewer_order_effects.csv','reviewer_registration_ablation.csv'],'Tie observed results to realized safe-set membership, integer energy, and registration; disclose limits.')
+    add('R2.3','Theoretical explanation of results',['math_certificate.json','mathematical_validation.csv','projection_energy.csv','mechanism_summary.json','reviewer_order_effects.csv','reviewer_registration_ablation.csv'],'Tie observed results to realized safe-set membership, continuous projection energy, realized integer distortion, and registration; disclose limits.')
     add('R2.4','Benchmark discussion and trade-offs',['family_summary.csv','rank_agreement.csv','reviewer_paired_metrics.csv','reviewer_access_summary.csv','distortion_matched.csv','sequential_runtime_summary.csv'],'Discuss failures, access-specific ranks and confidence intervals; do not extrapolate unsupported superiority.')
     add('R2.5','Concrete future work and standard notation',[],'Manuscript revision: independent platform traces, verified native reproduction, synchronization, notation and language review.')
     df=pd.DataFrame(rows); df.loc[df.expected_outputs=='','artifact_status']='manuscript_work_required'; df.to_csv(out/'reviewer_evidence.csv',index=False)

@@ -100,6 +100,10 @@ def apply(engine,image,track,c,seed,callback=None):
     if track=='normal': return apply_normal(image,c,seed),[]
     return engine.apply(image,c,callback)
 
+def receiver_image(method, image):
+    """All methods observe the same delivered RGB raster. Legacy adapters use their existing normalization."""
+    return image if isinstance(method,Proposal) else normalize(image)
+
 def conditions(track):
     out=[('clean',Condition('clean','clean',{}))]
     if track in {'normal','all','ablation'}: out += [('normal',c) for c in normal60()]
@@ -154,20 +158,20 @@ def _evaluate_task(task):
         row={'id':cid,'config_id':config_id,'method':mid,'source_doi':SOURCES[mid][0] if mid in SOURCES else None,'access':access(mid),'dataset':h['dataset'],'host':h['id'],'payload':wid,'host_pixel_sha256':host_digest,'watermark_sha256':watermark_digest,'payload_bits':int(wm.size),'attack_seed':attack_seed,'track':t,'case':c.id,'family':c.family,'condition':repr(c),'seed':seed,'profile_id':method_profile,'outcome':getattr(c,'outcome','recover'),'calibration_seen':c.id in profile.metadata.get('calibration_conditions',profile.metadata.get('calibration_workflows',[])),'status':'failed'}
         try:
             if err: raise RuntimeError(err)
-            def extract(img): return method.extract(img,key,host_rgb=host if access(mid).startswith('non_blind') else None)
+            def extract(img): return method.extract(receiver_image(method,img),key,host_rgb=host if access(mid).startswith('non_blind') else None)
             def measured(y):
                 start=time.perf_counter()
                 pred=extract(y); return pred,dict(method.last_decode) if isinstance(method,Proposal) else {},(time.perf_counter()-start)*1000
             last_stage=[]
             def stage(img):
-                y=normalize(img); pred,diag,extms=measured(y); last_stage[:]=[pred,diag,extms]
+                y=normalize(img); pred,diag,extms=measured(img); last_stage[:]=[pred,diag,extms]
                 return {'ber':ber(wm,pred),'nc':nc(wm,pred),'ncc':ncc(wm,pred),'psnr_to_host':psnr(host,y),**diag}
             y,trace=apply(engine,marked,t,c,attack_seed,stage if t in {'operational','diagnostics'} else None)
             yn=normalize(y)
             # Engine's final stage callback receives the exact returned pixels.
-            pred,diag,extms=last_stage if last_stage else measured(yn)
+            pred,diag,extms=last_stage if last_stage else measured(y)
             if pred.shape!=wm.shape or not np.all((pred==0)|(pred==255)): raise ValueError('Nonbinary or incorrectly shaped recovered watermark')
-            b=ber(wm,pred); distortion=mse(host,yn); case_psnr=float("inf") if distortion==0 else float(10*math.log10(255.0**2/distortion)); row.update(status='complete',attack_input_sha256=pixel_hash(marked),attack_output_sha256=pixel_hash(y),receiver_input_sha256=pixel_hash(yn),attack_changed=bool(pixel_hash(marked)!=pixel_hash(y)),ber=b,nc=nc(wm,pred),ncc=ncc(wm,pred),bit_accuracy=1-b,exact_recovery=int(b==0),recovery=int(b<=.1),psnr=case_psnr,ssim=ssim(host,yn),mse=distortion,clean_psnr=clean_psnr,clean_ssim=clean_ssim,detector_key_pickle_bytes=key_bytes,embed_ms=embms,extract_ms=extms,trace=trace,prediction=np.packbits(to_bits(pred)).tobytes().hex(),truth=truth_hex,native_height=y.shape[0],native_width=y.shape[1])
+            b=ber(wm,pred); distortion=mse(host,yn); case_psnr=float("inf") if distortion==0 else float(10*math.log10(255.0**2/distortion)); row.update(status='complete',attack_input_sha256=pixel_hash(marked),attack_output_sha256=pixel_hash(y),receiver_input_sha256=pixel_hash(receiver_image(method,y)),receiver_preprocessing=("native_raster_then_internal_normalization" if isinstance(method,Proposal) else "legacy_bicubic_512" ),attack_changed=bool(pixel_hash(marked)!=pixel_hash(y)),ber=b,nc=nc(wm,pred),ncc=ncc(wm,pred),bit_accuracy=1-b,exact_recovery=int(b==0),recovery=int(b<=.1),psnr=case_psnr,ssim=ssim(host,yn),mse=distortion,clean_psnr=clean_psnr,clean_ssim=clean_ssim,detector_key_pickle_bytes=key_bytes,embed_ms=embms,extract_ms=extms,trace=trace,prediction=np.packbits(to_bits(pred)).tobytes().hex(),truth=truth_hex,native_height=y.shape[0],native_width=y.shape[1])
             if isinstance(method,Proposal):
                 row.update({k:v for k,v in audit.items() if k not in {"method","psnr"}},**diag,certification_ms=cert_ms,actual_clean_rgb_sse=float(mse(host,marked)*host.size))
         except Exception as e: row.update(status='failed',error=f'{type(e).__name__}: {e}')
@@ -281,8 +285,8 @@ def _negative_task(task):
                 row={'method':mid,'split':h['split'],'host':h['id'],'track':t,'case':c.id,'status':'failed'}
                 try:
                     if image is None:
-                        y,_=apply(engine,host,t,c,int(stable([h['id'],c.id,seed])[:8],16)); image=normalize(y)
-                    pred=method.extract(image); row.update(status='complete',prediction=np.packbits(to_bits(pred)).tobytes().hex())
+                        y,_=apply(engine,host,t,c,int(stable([h['id'],c.id,seed])[:8],16)); image=y
+                    receiver=receiver_image(method,image); pred=method.extract(receiver); row.update(status='complete',native_height=image.shape[0],native_width=image.shape[1],receiver_input_sha256=pixel_hash(receiver),receiver_preprocessing=('native_raster_then_internal_normalization' if isinstance(method,Proposal) else 'legacy_bicubic_512'),prediction=np.packbits(to_bits(pred)).tobytes().hex())
                 except Exception as e: row['error']=f'{type(e).__name__}: {e}'
                 atomic_json(p,row)
             if row['status']=='complete':
@@ -362,6 +366,6 @@ def run_detection(root,manifest,profile,out,ids,seed=42,case_limit=None,workers=
 
 def ablations(profile):
     return {'proposal':Proposal(profile),
-            'A01_narrow_safe_set':Proposal(profile.modified(half_width=[.01,.01])),
-            'A02_single_harmonic':Proposal(profile.modified(fusion=False)),
+            'A01_uniform_period':Proposal(profile.modified(period=[24.]*16)),
+            'A02_attenuation_disabled':Proposal(profile.modified(attenuation=False)),
             'A03_registration_disabled':Proposal(profile.modified(registration=False))}

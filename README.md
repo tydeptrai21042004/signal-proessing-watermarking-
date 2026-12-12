@@ -1,4 +1,4 @@
-> **Current production revision: CJ-PSSP.** See [APPLY_CJ_PSSP_REVISION.md](APPLY_CJ_PSSP_REVISION.md) for the active method, validation and launch instructions. Earlier Fourier/conic descriptions below are historical.
+> **Current production revision: JA-PSSP.** See [APPLY_JA_PSSP_REVISION.md](APPLY_JA_PSSP_REVISION.md) for the active method and launch instructions. All previous CJ-PSSP, Fourier/conic method descriptions and commands below are historical.
 
 # Public-Parameter Safe-Set Projection
 

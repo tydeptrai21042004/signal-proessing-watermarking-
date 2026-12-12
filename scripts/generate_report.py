@@ -22,6 +22,14 @@ def main():
         f,ax=plt.subplots(); mean=g.groupby('method')[['clean_psnr','ber']].mean()
         for mid,r in mean.iterrows(): ax.scatter(r.clean_psnr,r.ber); ax.annotate(mid,(r.clean_psnr,r.ber),fontsize=7)
         ax.set(xlabel='Clean PSNR (dB)',ylabel='Mean BER'); f.tight_layout(); f.savefig(fig/f'{track}_pareto.pdf'); plt.close(f)
+    for track in ['normal','operational']:
+        g=df[df.track==track]
+        if g.empty: continue
+        mean=g.groupby('method')[['clean_psnr','nc']].mean().sort_values('nc',ascending=False)
+        f,ax=plt.subplots(figsize=(8,4)); ax.barh(mean.index[::-1],mean.nc[::-1]); ax.set(xlabel='Mean NC',xlim=(0,1)); f.tight_layout(); f.savefig(fig/f'{track}_nc.pdf'); plt.close(f)
+        f,ax=plt.subplots()
+        for mid,r in mean.iterrows(): ax.scatter(r.clean_psnr,r.nc); ax.annotate(mid,(r.clean_psnr,r.nc),fontsize=7)
+        ax.set(xlabel='Clean PSNR (dB)',ylabel='Mean NC'); f.tight_layout(); f.savefig(fig/f'{track}_nc_pareto.pdf'); plt.close(f)
     if 'ber_bound' in df:
         g=df.dropna(subset=['ber_bound']); f,ax=plt.subplots(); ax.scatter(g.ber_bound,g.ber,s=5,alpha=.3); ax.plot([0,1],[0,1],'--'); ax.set(xlabel='Sufficient BER upper bound',ylabel='Observed BER'); f.tight_layout(); f.savefig(fig/'bound.pdf'); plt.close(f)
     # Compare actual continuous margin CDFs on identical clean ablation cases.

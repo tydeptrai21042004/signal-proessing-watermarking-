@@ -13,7 +13,7 @@ from watermark_pipeline.benchmark.reviewer_experiments import mechanism_experime
 from watermark_pipeline.benchmark.baseline_validation import validate
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--output',default='validation/cj_pssp_smoke');a=p.parse_args();out=Path(a.output).resolve();out.mkdir(parents=True,exist_ok=True)
+    p=argparse.ArgumentParser(description=__doc__); p.add_argument('--output',default='validation/ja_pssp_smoke');a=p.parse_args();out=Path(a.output).resolve();out.mkdir(parents=True,exist_ok=True)
     manifest=prepare(ROOT,out/'data'); profile=Profile()
     store=run(ROOT,manifest,profile,out,FAST_METHODS,'all',max_hosts=1,condition_ids={'clean','N02','R02'},workers=1)
     frame=store.frame();store.db.close(); print(frame[['method','payload','track','case','status','ber','clean_psnr']].to_string(index=False))
