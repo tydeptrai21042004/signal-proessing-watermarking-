@@ -2,6 +2,16 @@
 
 See **[APPLY_JA_SPSSP_FINAL.md](APPLY_JA_SPSSP_FINAL.md)** for the current protocol, launch commands, receiver access, calibration and limitations. The ranked registry has one proposed method (`proposal`) and seven unchanged baseline implementations. CLI alias `ja_pssp` is retained. Current algorithm identity: `ja_spssp_v2`.
 
+## Integrated reviewer revision (11-hour target)
+
+The standard benchmark now includes the six reviewer studies in the normal fast protocol. Use the same entry point as before:
+
+```bash
+python scripts/run_experiments.py --config configs/benchmark.json --data-dir benchmark_data --output benchmark_results_revision --workers 4 --download --resume --export-zip
+```
+
+The new `reviewer-supplement` stage uses the main run's calibrated profile and data manifest. The same `pipeline_status.json`, `runtime_profile.csv`, `reviewer_evidence.csv`, and result ZIP include its outputs. Controls and random payloads remain in `reviewer_supplement/` inside the result folder; they do not enter the primary method registry or the original two-logo results. See [the integrated revision guide](docs/reviewer_supplement.md) for the scope and compatibility notes. Use a **new output directory** for this integrated source version; the original fingerprint is deliberately not reused.
+
 The following retained repository documentation describes historical public-parameter experiments; do not use it as the specification of the current keyed method.
 
 ---

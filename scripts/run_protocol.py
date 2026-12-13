@@ -46,7 +46,7 @@ def orchestrate(args):
     base=[sys.executable,str(script),'--mode','full','--data-dir',str(data),'--output',str(out),'--seed',str(args.seed),'--workers',str(workers),'--dev-per-source',str(dev),'--test-per-source',str(test),'--negative-hosts',str(negatives),'--resume','--proposal-variant',args.proposal_variant]
     if args.reviewer_experiments: base.append('--reviewer-experiments')
     from watermark_pipeline.benchmark.active_proposal import gate_policy,key_fingerprint
-    config={'gate_policy':gate_policy(),'key_fingerprint':key_fingerprint(),'code_sha256':code_hash(),'mode':args.mode,'seed':args.seed,'workers':workers,'dev_per_source':dev,'test_per_source':test,'negative_hosts':negatives,'methods':methods,'normal_conditions':60,'payloads_per_host':2,'reviewer_experiments':args.reviewer_experiments,'operational_conditions':24,'include_diagnostics':args.include_diagnostics,'proposal_variant':args.proposal_variant,'diagnostic_host_limit':(12 if fast else hosts) if args.include_diagnostics else 0,'ablation_host_limit':8 if fast else hosts,'sensitivity_dev_limit':12 if fast else hosts,'sensitivity_conditions':sorted(SENSITIVITY_IDS),'detection_conditions':sorted(DETECTION_IDS),'matched_targets':[35,40,45,50],'matched_host_limit':12 if fast else hosts,'security_host_limit':8 if fast else hosts,'download':download}
+    config={'gate_policy':gate_policy(),'key_fingerprint':key_fingerprint(),'code_sha256':code_hash(),'mode':args.mode,'seed':args.seed,'workers':workers,'dev_per_source':dev,'test_per_source':test,'negative_hosts':negatives,'methods':methods,'normal_conditions':60,'payloads_per_host':2,'reviewer_experiments':args.reviewer_experiments,'reviewer_supplement':args.reviewer_supplement,'supplement_negative_mode':args.supplement_negative_mode if args.reviewer_supplement else None,'operational_conditions':24,'include_diagnostics':args.include_diagnostics,'proposal_variant':args.proposal_variant,'diagnostic_host_limit':(12 if fast else hosts) if args.include_diagnostics else 0,'ablation_host_limit':8 if fast else hosts,'sensitivity_dev_limit':12 if fast else hosts,'sensitivity_conditions':sorted(SENSITIVITY_IDS),'detection_conditions':sorted(DETECTION_IDS),'matched_targets':[35,40,45,50],'matched_host_limit':12 if fast else hosts,'security_host_limit':8 if fast else hosts,'download':download}
     cfg=out/'fast_config.json'
     if cfg.exists():
         old=json.loads(cfg.read_text()); old.pop('workers',None); compare={k:v for k,v in config.items() if k!='workers'}
@@ -81,6 +81,12 @@ def orchestrate(args):
         add('source-parameters',['--max-hosts',str(3 if fast else hosts)]+([] if fast else ['--condition-ids','clean','N02','R02']))
     add('runtime',['--max-hosts','3' if fast else '1'])
     add('baseline-validation',['--methods',*[m for m in methods if m!='proposal'],'--max-hosts','1' if smoke else '2'])
+    if args.reviewer_supplement:
+        extra=['--supplement-negative-mode',args.supplement_negative_mode,'--supplement-download-workers',str(args.supplement_download_workers)]
+        if not fast:extra.append('--supplement-smoke')
+        if args.supplement_annotations:extra+=['--supplement-annotations',str(args.supplement_annotations.resolve())]
+        if args.supplement_train_archive:extra+=['--supplement-train-archive',str(args.supplement_train_archive.resolve())]
+        add('reviewer-supplement',extra)
     status={'gate_policy':gate_policy(),'mode':args.mode,'budget_hours':None,'deadline_enabled':False,'stages':{},'status':'running'}; atomic_json(out/'pipeline_status.json',status)
     prerequisite=True
     for name,cmd in stages:
@@ -109,7 +115,7 @@ def orchestrate(args):
         if prog.exists() and state!='blocked':
             record['coverage']=json.loads(prog.read_text())
             if record['coverage']['status']!='complete': state='incomplete'
-        if name in ('normal','operational','diagnostics','detection','low-fpr','ablation','hyperparameters','matched','security','mathematics','runtime','order-effects','mechanism','source-parameters') and state=='finished' and not prog.exists(): state='incomplete'
+        if name in ('normal','operational','diagnostics','detection','low-fpr','ablation','hyperparameters','matched','security','mathematics','runtime','order-effects','mechanism','source-parameters','reviewer-supplement') and state=='finished' and not prog.exists(): state='incomplete'
         if name=='baseline-validation' and state=='finished':
             f=out/'baseline_validation.csv'; records=list(csv.DictReader(f.open())) if f.exists() else []
             if not records or any(r['status']!='complete' for r in records): state='incomplete'
@@ -134,6 +140,7 @@ def orchestrate(args):
     for name,r in status['stages'].items():
         c=r.get('coverage',{}); lines.append(f"| {name} | {r['status']} | {c.get('complete','—')} / {c.get('planned','—')} | {c.get('failed','—')} | {c.get('pending','—')} |")
     lines.extend(['',f'Acceptance policy: {gate_policy()}. Measurement-first execution is unconditional; complete means measurements were produced, not that embedding constraints passed; check clean BER, actual RGB distortion, and measured coverage.','Conditional metric means use successful cases; coverage and failure-aware BER are reported separately. An incomplete stage must not be represented as a complete scientific experiment.','Standard multi-method detection uses at most 500 calibration hosts; the dedicated proposal low-FPR track uses 1100 calibration and 3800 test hosts in expanded mode. Report measured confidence bounds, not guaranteed FPR. Fast-mode ablation and sensitivity use the declared 13-condition subset. Reviewer order-effect experiments are separate from headline single-attack and operational metrics. Every host uses the same two manuscript watermark assets.','See fast_config.json, dataset_manifest.json, coverage.csv and pipeline_status.json for the exact scope.'])
+    if args.reviewer_supplement: lines.append('Reviewer supplement: see reviewer_supplement/status.json and progress_reviewer-supplement.json. Extra payloads and QIM controls are excluded from the primary ranked registry. FPR operating points are measured, not acceptance gates.')
     (out/'final_report.md').write_text('\n'.join(lines)+'\n')
     if args.export_zip or fast:
         archive,omitted=package(out)

@@ -18,6 +18,10 @@ def package_results(out,deadline=None):
         rel=p.relative_to(out)
         if any(x in rel.parts for x in ('embeddings','negative_cache','checkpoints','__pycache__')): continue
         if p.name=='pipeline_status.json': continue
+        if 'reviewer_supplement' in rel.parts:
+            if 'cache' not in rel.parts and p.suffix in ('.csv','.json','.log','.md','.pdf'):
+                files.append(p)
+            continue
         if p.name in NAMES or p.name.startswith('progress_') and p.suffix=='.json' or 'figures' in rel.parts and p.suffix=='.pdf': files.append(p)
     files.sort(key=lambda p:(p.suffix=='.csv' and p.name in {'all_cases.csv','negative_scores.csv','journey_stages.csv'},str(p)))
     omitted=[]

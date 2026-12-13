@@ -12,5 +12,7 @@
   "export_zip": true,
   "proposal_variant": "ja_pssp",
   "include_diagnostics": false,
-  "reviewer_experiments": true
+  "reviewer_experiments": true,
+  "reviewer_supplement": true,
+  "supplement_negative_mode": "budget"
 }
