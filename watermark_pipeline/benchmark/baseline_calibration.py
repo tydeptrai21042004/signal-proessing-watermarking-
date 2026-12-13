@@ -5,9 +5,9 @@ from .workflows import operational24
 from .proposal import balanced
 from watermark_pipeline.shared.metrics import psnr,ber
 
-TARGETS=(46,48,50,52)
+TARGETS=(35,40,45,50)
 MAIN_TARGET=45.0  # quality floor, not a matching target
-TOLERANCE=2.0  # supplementary paired quality analysis only
+TOLERANCE=0.5  # development mean PSNR only
 
 def grid(mid):
     if mid=='dc_dm': return [{'delta':d,'alpha':a} for d in (8,14,22,32,48) for a in (.65,.8)]
@@ -67,7 +67,7 @@ def tune(hosts,engine,seed=42,watermarks=None,checkpoint_dir=None):
         if not measured: continue
         # Screen fidelity first, then evaluate up to two candidates at each target.
         shortlisted={}
-        for db in (*TARGETS,MAIN_TARGET):
+        for db in (MAIN_TARGET,):
             ordered=sorted(measured,key=lambda v:(abs(v[0]['dev_psnr']-db),v[0]['dev_clean_ber']))
             # Main: evaluate every successful grid candidate; do not pre-screen by
             # proximity to a preferred PSNR. Below-floor candidates remain visible.
@@ -92,6 +92,62 @@ def tune(hosts,engine,seed=42,watermarks=None,checkpoint_dir=None):
                 return ('attack_error' in r, r['dev_clean_ber']>.001, not quality(r),r['dev_balanced_ber'],r['dev_clean_ber'],-r['dev_psnr'])
             row=min(shortlist,key=ranking)[0]
             choices[str(db)][mid]={'parameters':row['parameters'],'dev_psnr':row['dev_psnr'],'dev_min_psnr':row['dev_min_psnr'],'selection_policy':'minimum_balanced_ber_no_quality_floor' if db==MAIN_TARGET else 'quality_interval','dev_clean_ber':row['dev_clean_ber'],'dev_balanced_ber':row['dev_balanced_ber'],'supported_on_development':bool(quality(row) and row['dev_clean_ber']<=.001 and 'attack_error' not in row),'quality_supported':bool(quality(row)),'clean_recovery_supported':bool(row['dev_clean_ber']<=.001)}
+        # Match each target using a measured, bounded adaptive search. The pilot
+        # parameters only initialize the search; no pilot measurement is reused.
+        seed_profiles=json.loads((Path(__file__).resolve().parents[2]/'configs/matched_seed_profiles.json').read_text())[mid]
+        cache={stable(r['parameters']):r for r,m,ys in measured}
+        def measure(params):
+            key=stable(params)
+            if key in cache:return cache[key]
+            row={'method':mid,'parameters':params,'dev_hosts':len(hosts),'dev_host_payload_pairs':len(ims),'status':'complete','failures':0,'scope':'matched_fidelity_refinement'}
+            try:
+                m=make_baseline(mid,params);qs=[];errs=[]
+                for x,w in ims:
+                    y,k=m.embed(x,w);qs.append(psnr(x,y));errs.append(ber(w,m.extract(y,k)))
+                row.update(dev_psnr=float(np.mean(qs)),dev_min_psnr=float(np.min(qs)),dev_clean_ber=float(np.mean(errs)))
+                if not np.isfinite(row['dev_psnr']):raise ValueError('Nonfinite PSNR')
+                cache[key]=row
+            except Exception as exc:row.update(status='failed',error=f'{type(exc).__name__}: {exc}')
+            records.append(row);return row
+        for target in TARGETS:
+            params=dict(seed_profiles[str(target)]);strength='quantization_step' if mid=='hess_nha2023' else 'delta'
+            for _ in range(5):
+                row=measure(params)
+                if row['status']!='complete':break
+                if abs(row['dev_psnr']-target)<=.20:break
+                factor=float(np.clip(10**((row['dev_psnr']-target)/20),.45,2.2));params=dict(params);params[strength]=float(np.clip(params[strength]*factor,1e-4,1e5))
+                if mid=='camd_qim2024':params['epsilon']*=factor
+                if mid=='interblock_dct2023':params['guard']*=factor
+                if mid=='hess_nha2023':params['quantization_step']=max(params['quantization_step'],2*params['alpha']+.001)
+            if mid=='interblock_dct2023' and not any(abs(r['dev_psnr']-target)<=TOLERANCE for r in cache.values()):
+                # Guard controls the high-fidelity floor; use real adapter values,
+                # never post-blend or change baseline equations.
+                for d in (24.,32.,40.,48.):
+                    for guard in (.05,.2,.45,.9,1.6):
+                        r=measure({'delta':d,'guard':guard,'offset':.01})
+                        if r['status']=='complete' and abs(r['dev_psnr']-target)<=.20:break
+                    if any(abs(r['dev_psnr']-target)<=.20 for r in cache.values()):break
+            # If the warm start was poor, restart from the closest measured
+            # point. For interblock, independent guard refinement can cross
+            # the target when jointly scaling delta and guard stalls.
+            if not any(abs(r['dev_psnr']-target)<=TOLERANCE for r in cache.values()):
+                start_row=min(cache.values(),key=lambda r:abs(r['dev_psnr']-target));params=dict(start_row['parameters'])
+                for _ in range(4):
+                    r=measure(params)
+                    if r['status']!='complete' or abs(r['dev_psnr']-target)<=.20:break
+                    factor=float(np.clip(10**((r['dev_psnr']-target)/20),.5,2.));params=dict(params);params[strength]=float(np.clip(params[strength]*factor,1e-4,1e5))
+                    if mid=='camd_qim2024':params['epsilon']*=factor
+                    if mid=='interblock_dct2023':params['guard']*=factor
+                    if mid=='hess_nha2023':params['quantization_step']=max(params['quantization_step'],2*params['alpha']+.001)
+                if mid=='interblock_dct2023' and not any(abs(r['dev_psnr']-target)<=TOLERANCE for r in cache.values()):
+                    near=min(cache.values(),key=lambda r:abs(r['dev_psnr']-target));p0=near['parameters'];d=float(p0['delta']);g=float(p0['guard'])
+                    for f in (.8,1.2,.6,1.4,.4,1.6):
+                        r=measure({**p0,'guard':float(np.clip(g*f,.0001,.499*d))})
+                        if r['status']=='complete' and abs(r['dev_psnr']-target)<=.20:break
+            ranked=list(cache.values());supported=[r for r in ranked if abs(r['dev_psnr']-target)<=TOLERANCE]
+            row=min(supported,key=lambda r:(r['dev_clean_ber'],abs(r['dev_psnr']-target))) if supported else min(ranked,key=lambda r:abs(r['dev_psnr']-target))
+            ok=abs(row['dev_psnr']-target)<=TOLERANCE
+            choices[str(target)][mid]={'parameters':row['parameters'],'dev_psnr':row['dev_psnr'],'dev_min_psnr':row['dev_min_psnr'],'dev_clean_ber':row['dev_clean_ber'],'selection_policy':'development_mean_psnr_interval; prefer clean recovery within interval; no execution gate','supported_on_development':bool(ok),'quality_supported':bool(ok),'clean_recovery_supported':bool(row['dev_clean_ber']<=.001)}
         if checkpoint is not None and all(mid in v for v in choices.values()):
             atomic_json(checkpoint,{'records':records[offset:],'choices':{db:v[mid] for db,v in choices.items()}})
         print('Calibrated:',mid,choices[str(MAIN_TARGET)].get(mid),flush=True)

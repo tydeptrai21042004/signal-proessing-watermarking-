@@ -1,0 +1,101 @@
+{
+  "base_archive_commit": "0ce45bb0a05cf237e48db60132c5b8ba4b3f1c141bb794f541fd13de1577a07c",
+  "algorithm": "ja_spssp_v2",
+  "changed_files": {
+    "APPLY_JA_PSSP_REVISION.md": {
+      "old_sha256": "c41db20a6c1a68ecd5941bc2a0a8d72191ea3f704272aea0fca3fde6b885b9cd",
+      "new_sha256": "968bf6a3c91226a20fa502cb13024ac0f49d171702495aaa9d26fbce798015c7"
+    },
+    "APPLY_JA_SPSSP_FINAL.md": {
+      "old_sha256": null,
+      "new_sha256": "e81dbe8bfb7f24a7cea61deab7911fb57230cc9cfe288ba743947e8da1f69896"
+    },
+    "README.md": {
+      "old_sha256": "a40b0fc11d5122b7521952a10fc72dcbb575f27e78e2bf1a116365c890c3a2eb",
+      "new_sha256": "05c01b565734517dc2fa644a2b8da189e40b891ab08b7a36f622eaa327a5dd8d"
+    },
+    "configs/benchmark.json": {
+      "old_sha256": "a0f98d0a39ecd2dbfc663b0b6dbbdeb9b4d4cb8d26de4f7afc2e362015fd0adf",
+      "new_sha256": "46fa4866da174f2e5b05b998bffd55fb146566dee019998d2145951b782a8619"
+    },
+    "configs/matched_seed_profiles.json": {
+      "old_sha256": null,
+      "new_sha256": "4dd968e1fe3469e8e65e6f0791ff21b6a5e066cc47b316fe34a557a2e80e588b"
+    },
+    "kaggle_relaxed_gates.py": {
+      "old_sha256": "abadac9c8449642b1a94c0fb5b4c49cfc675673364cdb9e5ed039e06f31d9bf6",
+      "new_sha256": "b4486f4c52852d230064eabea55d22d3ec9f74165636d491c127f3ed70d7e7e8"
+    },
+    "scripts/generate_report.py": {
+      "old_sha256": "15d77b42b9a0074afa1114c5ccdeef2736c713b01b47a67f6b0685739f2967b0",
+      "new_sha256": "f258c55ae69a6ab5ad9d71f8b788ae3fe6f76c63fcf584f208ec4d0b41bcdd1b"
+    },
+    "scripts/profile_ja_spssp_runtime.py": {
+      "old_sha256": null,
+      "new_sha256": "e8ca159bf7a7f87e6a7cdf811392fffd4f7b410b266eccad889a412838ff38e3"
+    },
+    "scripts/run_experiments.py": {
+      "old_sha256": "7f7efdc1b67db55d7b5ec9052d5d4058dac8ade53c7ba6170aa4a0c36d87c070",
+      "new_sha256": "a753ddf834d746c29b7a2ebfab2c4d333121aab01baa03e1be6055ae00499bc0"
+    },
+    "scripts/run_protocol.py": {
+      "old_sha256": "8d7bd7f0e67e2a16c43b0a383ccb379b1592ce754698ffad14b97f49485aff14",
+      "new_sha256": "f145041ac876a355ab01cbd44ce018387f644cc0051f15a5b5f23830216f10c9"
+    },
+    "tests/test_ja_pssp.py": {
+      "old_sha256": "c099cc84e14f2007771a0c84af22137c4e4875a02fe66cf030ad11d80c4bb50d",
+      "new_sha256": "0c0699c4dec74a095710d498212d4d482d33285c2bee85e5311aab3843dc02c7"
+    },
+    "tests/test_ja_spssp_release.py": {
+      "old_sha256": null,
+      "new_sha256": "7c37932c1b643ad6a3f315704620eb4c2c31c0afe419c8ba4971628756c0c807"
+    },
+    "watermark_pipeline/benchmark/active_proposal.py": {
+      "old_sha256": "2e010e2c314fe5d7e53a61297219e97a843d343523fa73b0a731774bd8231ee3",
+      "new_sha256": "0f5165c046efe47e14e85b23485e42377fface3dbb12ad06cd00c5c0b1ad5890"
+    },
+    "watermark_pipeline/benchmark/baseline_calibration.py": {
+      "old_sha256": "c2259c5e52a6c25f398d9321dab1d14dedc24cdfdc69e3f5e546b1969adf1dc3",
+      "new_sha256": "e289cd57222a97b3e15d0014e84d14212e9c339b09808d33167a853d9079f620"
+    },
+    "watermark_pipeline/benchmark/canonical_receiver.py": {
+      "old_sha256": null,
+      "new_sha256": "26ff2a7e6a205f0dbad7dd5a416029cbf14363771f8e9400688c5a9cd30a7fad"
+    },
+    "watermark_pipeline/benchmark/compact.py": {
+      "old_sha256": "4831e491072f9a3af0a401bfd9f8efd36932beb171fb31b336c8e74bde4e6940",
+      "new_sha256": "28f0b5c3a50f5ae671e4e604469aa0f9d4a58d185fd6220ebf4b6d9c43f5a41a"
+    },
+    "watermark_pipeline/benchmark/extended.py": {
+      "old_sha256": "ee368d154a2a0ded8caeefb618e705961003e2fd1e1432d2f2042122178272c2",
+      "new_sha256": "3603866067a12c2c54b179edf5c26b9beb3fdd62859e5c825b8199d0de29768c"
+    },
+    "watermark_pipeline/benchmark/ja_pssp.py": {
+      "old_sha256": "4d99a81adf267b3f5dc6db79612bf4ffd414fe93ebd2d929ded0cb5635a73500",
+      "new_sha256": "5f60d918509b88a7f94ed22f7ef7a055d61761079728094b2b0a6e92ab5b60db"
+    },
+    "watermark_pipeline/benchmark/reviewer.py": {
+      "old_sha256": "50d36d8f774d9d264ab872dcfba3603bdbd91b0418b21ce9d66592da85f89b8d",
+      "new_sha256": "49da8777bf890c613a8f68f41e8d89e2033de85963b3d26fadb1245a46b60fa3"
+    },
+    "watermark_pipeline/benchmark/runner.py": {
+      "old_sha256": "551bf1986de034e36f7b9a8e7079af77c5c41a96a5a7ba6876f054f42421fb95",
+      "new_sha256": "238cf4aa2e97c8ea96780a824e59f7bb861e925b5f198a41be808eebd3d820e6"
+    }
+  },
+  "target_psnr_db": [
+    35,
+    40,
+    45,
+    50
+  ],
+  "mean_dev_tolerance_db": 0.5,
+  "baseline_and_data_files_unchanged": 28,
+  "validation": {
+    "targeted_tests": "15/15 passed on supplied snapshot after overlay (before output-directory rename)",
+    "protocol_test": "timed out after serial and parallel normal cases each completed 8/8; full resume/detection test not certified",
+    "cli_help": "passed after output-directory rename",
+    "python_syntax": "all changed Python files parsed",
+    "full_benchmark_tested": false
+  }
+}

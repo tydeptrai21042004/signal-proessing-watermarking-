@@ -1,3 +1,11 @@
+# JA-SPSSP: current production candidate
+
+See **[APPLY_JA_SPSSP_FINAL.md](APPLY_JA_SPSSP_FINAL.md)** for the current protocol, launch commands, receiver access, calibration and limitations. The ranked registry has one proposed method (`proposal`) and seven unchanged baseline implementations. CLI alias `ja_pssp` is retained. Current algorithm identity: `ja_spssp_v2`.
+
+The following retained repository documentation describes historical public-parameter experiments; do not use it as the specification of the current keyed method.
+
+---
+
 > **Current production revision: JA-PSSP.** See [APPLY_JA_PSSP_REVISION.md](APPLY_JA_PSSP_REVISION.md) for the active method and launch instructions. All previous CJ-PSSP, Fourier/conic method descriptions and commands below are historical.
 
 # Public-Parameter Safe-Set Projection

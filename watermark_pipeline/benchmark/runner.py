@@ -10,7 +10,7 @@ from scipy.stats import kendalltau
 from watermark_pipeline.shared.metrics import psnr,ssim,mse,nc,ncc,ber,to_bits
 from .attacks import normal60,apply_normal,normalize,Condition
 from .workflows import operational24,Engine,Workflow,pixel_hash
-from .active_proposal import Profile,Proposal
+from .active_proposal import Profile,Proposal,benchmark_nonce,key_fingerprint
 from .qim import QIM
 from .recent_baselines import CAMDQIM,HahnDM
 from .data import host_image,payloads,sha,payload_manifest
@@ -23,13 +23,13 @@ NEW_BASELINES=FAST_METHODS[1:]
 NULL_COMPATIBLE={'proposal','dc_dm','hahn_dm2026','interblock_dct2023','hamidi_dft_dct2018'}
 
 def profile_identity(p):
-    return {**p.as_dict(), 'metadata':{'baseline_parameters':p.metadata.get('baseline_parameters',{}),'measurement_target':p.metadata.get('measurement_target','main')}}
+    return {**p.as_dict(), 'metadata':{'baseline_parameters':p.metadata.get('baseline_parameters',{}),'measurement_target':p.metadata.get('measurement_target','main'),'key_fingerprint':key_fingerprint()}}
 
 def stable(x): return hashlib.sha256(json.dumps(x,sort_keys=True,default=str).encode()).hexdigest()
 
 @lru_cache(maxsize=1)
 def code_hash():
-    root=Path(__file__).resolve().parents[2]; files=sorted(list((root/'watermark_pipeline').rglob('*.py'))+list((root/'scripts').glob('*.py'))); return stable([(str(p.relative_to(root)),sha(p)) for p in files])
+    root=Path(__file__).resolve().parents[2]; files=sorted(list((root/'watermark_pipeline').rglob('*.py'))+list((root/'scripts').glob('*.py'))+list((root/'configs').glob('*.json'))); return stable([(str(p.relative_to(root)),sha(p)) for p in files])
 
 @lru_cache(maxsize=1)
 def environment():
@@ -40,7 +40,7 @@ def environment():
         try: packages[name]=md.version(name)
         except md.PackageNotFoundError: packages[name]=None
     from .active_proposal import gate_policy
-    return {'gate_policy':gate_policy(),'python':platform.python_version(),'platform':platform.platform(),'packages':packages,'jpeg':features.version_codec('jpg'),'jpeg2000':features.version_codec('jpg_2000'),'webp':features.version_module('webp')}
+    return {'gate_policy':gate_policy(),'key_fingerprint':key_fingerprint(),'python':platform.python_version(),'platform':platform.platform(),'packages':packages,'jpeg':features.version_codec('jpg'),'jpeg2000':features.version_codec('jpg_2000'),'webp':features.version_module('webp')}
 
 def make_baseline(mid,params=None):
     from .literature_baselines import EntropyLQIM,InterblockDCT,HamidiDFTDCT
@@ -64,7 +64,9 @@ def methods(ids,profile):
 def access(m):
     if m in SIDE: return 'semi_blind_embedding_metadata'
     if m in {'hahn_dm2026','hamidi_dft_dct2018','interblock_dct2023','hess_nha2023'}: return 'blind_algorithm_key'
-    if m in {'dc_dm','proposal'} or m.startswith('A'): return 'blind_public_parameters'
+    if m=='A01_public_phase': return 'blind_public_parameters'
+    if m=='proposal' or m.startswith('A'): return 'blind_keyed_asset_nonce'
+    if m=='dc_dm': return 'blind_public_parameters'
     raise KeyError(f"Unknown method {m}")
 
 class Store:
@@ -152,7 +154,7 @@ def _evaluate_task(task):
         clean_psnr=psnr(host,marked); clean_ssim=ssim(host,marked)
         key_bytes=len(pickle.dumps(key)) if key is not None else 0
     truth=to_bits(wm); truth_hex=np.packbits(truth).tobytes().hex()
-    rows=[]
+    rows=[]; decoded={}
     for t,c,cid in pending:
         attack_seed=int(stable([h['id'],wid,c.id,seed])[:8],16)
         row={'id':cid,'config_id':config_id,'method':mid,'source_doi':SOURCES[mid][0] if mid in SOURCES else None,'access':access(mid),'dataset':h['dataset'],'host':h['id'],'payload':wid,'host_pixel_sha256':host_digest,'watermark_sha256':watermark_digest,'payload_bits':int(wm.size),'attack_seed':attack_seed,'track':t,'case':c.id,'family':c.family,'condition':repr(c),'seed':seed,'profile_id':method_profile,'outcome':getattr(c,'outcome','recover'),'calibration_seen':c.id in profile.metadata.get('calibration_conditions',profile.metadata.get('calibration_workflows',[])),'status':'failed'}
@@ -161,7 +163,11 @@ def _evaluate_task(task):
             def extract(img): return method.extract(receiver_image(method,img),key,host_rgb=host if access(mid).startswith('non_blind') else None)
             def measured(y):
                 start=time.perf_counter()
-                pred=extract(y); return pred,dict(method.last_decode) if isinstance(method,Proposal) else {},(time.perf_counter()-start)*1000
+                rx=receiver_image(method,y);digest=(rx.shape,rx.dtype.str,pixel_hash(rx))
+                if digest in decoded:
+                    pred,diag=decoded[digest];return pred,{**diag,'receiver_cache_hit':True},(time.perf_counter()-start)*1000
+                pred=extract(y);diag=dict(method.last_decode) if isinstance(method,Proposal) else {}
+                decoded[digest]=(pred.copy(),diag);return pred,{**diag,'receiver_cache_hit':False},(time.perf_counter()-start)*1000
             last_stage=[]
             def stage(img):
                 y=normalize(img); pred,diag,extms=measured(img); last_stage[:]=[pred,diag,extms]
@@ -278,7 +284,7 @@ def _negative_task(task):
     for t,c in cond:
         image=None
         for mid,method in m.items():
-            kid=stable([code,env_id,profile_id,seed,h['sha256'],mid,t,repr(c),'null']); p=Path(out)/'negative_cache'/f'{kid}.json'
+            kid=stable([code,env_id,profile_id,seed,h['id'],h['sha256'],mid,t,repr(c),'null']); p=Path(out)/'negative_cache'/f'{kid}.json'
             cached=json.loads(p.read_text()) if p.exists() else None
             if cached is not None and cached['status']=='complete': row=cached
             else:
@@ -286,7 +292,7 @@ def _negative_task(task):
                 try:
                     if image is None:
                         y,_=apply(engine,host,t,c,int(stable([h['id'],c.id,seed])[:8],16)); image=y
-                    receiver=receiver_image(method,image); pred=method.extract(receiver); row.update(status='complete',native_height=image.shape[0],native_width=image.shape[1],receiver_input_sha256=pixel_hash(receiver),receiver_preprocessing=('native_raster_then_internal_normalization' if isinstance(method,Proposal) else 'legacy_bicubic_512'),prediction=np.packbits(to_bits(pred)).tobytes().hex())
+                    receiver=receiver_image(method,image); pred=method.extract(receiver,benchmark_nonce(host)) if isinstance(method,Proposal) else method.extract(receiver); row.update(status='complete',native_height=image.shape[0],native_width=image.shape[1],receiver_input_sha256=pixel_hash(receiver),receiver_preprocessing=('native_raster_then_internal_normalization' if isinstance(method,Proposal) else 'legacy_bicubic_512'),prediction=np.packbits(to_bits(pred)).tobytes().hex())
                 except Exception as e: row['error']=f'{type(e).__name__}: {e}'
                 atomic_json(p,row)
             if row['status']=='complete':
@@ -309,7 +315,7 @@ def run_detection(root,manifest,profile,out,ids,seed=42,case_limit=None,workers=
         if json.loads(scope.read_text())['config_id']!=expected: raise RuntimeError('Detection scope differs from main benchmark; use matching run')
     public=[x for x in ids if x in NULL_COMPATIBLE]; excluded=[x for x in ids if x not in NULL_COMPATIBLE]
     cond=[(t,c) for t,c in conditions('all') if condition_ids is None or c.id in condition_ids][:case_limit]
-    atomic_json(report_dir/'detection_scope.json',{'included':public,'excluded':excluded,'conditions':[c.id for _,c in cond],'exclusion_reason':'Embedding-dependent receiver information or unsupported native null protocol; do not compare incompatible detector access'})
+    atomic_json(report_dir/'detection_scope.json',{'included':public,'excluded':excluded,'conditions':[c.id for _,c in cond],'proposal_negative_nonce':'Independent reproducible public asset nonce per negative host; no true payload used; same receiver as positive','exclusion_reason':'Embedding-dependent receiver information or unsupported native null protocol; do not compare incompatible detector access'})
     code=code_hash(); profile_id=stable(profile_identity(profile)); env_id=stable(environment())
     refs=dict(payloads(root,'bundled_reference',seed))
     (store.out/'negative_cache').mkdir(exist_ok=True)
@@ -357,7 +363,7 @@ def run_detection(root,manifest,profile,out,ids,seed=42,case_limit=None,workers=
             result=evaluate(a,b,pos,alpha)
             if not wrong.empty:
                 w=wrong_groups.get((mid,t,c,ref),pd.Series(dtype=float))
-                result.update(wrong_message_hosts=len(w),wrong_message_host_fpr=float(np.mean(w>result['threshold'])) if len(w) else None)
+                result.update(wrong_message_hosts=len(w),wrong_message_host_fpr=float(np.mean(w>result['threshold'])) if len(w) else None,wrong_message_scope='single-reference detection only; see security_summary.csv for final reference-bank identification')
             results.append({'method':mid,'track':t,'case':c,'payload':ref,**result})
     pd.DataFrame(results).to_csv(report_dir/'detection_results.csv',index=False)
     if results:
@@ -366,6 +372,6 @@ def run_detection(root,manifest,profile,out,ids,seed=42,case_limit=None,workers=
 
 def ablations(profile):
     return {'proposal':Proposal(profile),
-            'A01_uniform_period':Proposal(profile.modified(period=[24.]*16)),
+            'A01_public_phase':Proposal(profile.modified(keyed=False)),
             'A02_attenuation_disabled':Proposal(profile.modified(attenuation=False)),
             'A03_registration_disabled':Proposal(profile.modified(registration=False))}

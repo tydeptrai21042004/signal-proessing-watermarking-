@@ -73,10 +73,14 @@ def main():
     if matched.exists():
         tab=pd.read_csv(matched)
         for track in ('normal','operational'):
-            g=tab[tab.track==track]; f,ax=plt.subplots()
+            g=tab[(tab.track==track)&tab.development_supported.astype(str).str.lower().eq('true')]; f,ax=plt.subplots()
             for mid,h in g.groupby('method'):
                 h=h.sort_values('clean_psnr'); ax.plot(h.clean_psnr,h.ber,'o-',label=mid)
             ax.set(xlabel='Achieved clean PSNR (dB)',ylabel='Mean BER on matched subset'); ax.legend(fontsize=7); f.tight_layout(); f.savefig(fig/f'matched_{track}.pdf'); plt.close(f)
+            f,ax=plt.subplots()
+            for mid,h in g.groupby('method'):
+                h=h.sort_values('clean_psnr');ax.plot(h.clean_psnr,h.nc,'o-',label=mid)
+            ax.set(xlabel='Achieved test clean PSNR (dB)',ylabel='Mean NC');ax.legend(fontsize=7);f.tight_layout();f.savefig(fig/f'matched_{track}_nc.pdf');plt.close(f)
     sec=root/'security_summary.csv'
     if sec.exists():
         tab=pd.read_csv(sec); g=tab[(tab.method=='proposal')&(tab.track=='security')]

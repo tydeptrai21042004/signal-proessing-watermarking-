@@ -28,7 +28,7 @@ def orchestrate(args):
     root=Path(__file__).resolve().parents[1]; script=root/'scripts/run_experiments.py'
     out=Path(args.output).resolve(); data=Path(args.data_dir).resolve()
     # Isolate changed protocol from earlier outputs and from other execution modes.
-    if args.output=='benchmark_results_ja_pssp': out=out.with_name('benchmark_results_ja_pssp_'+args.mode)
+    if args.output=='benchmark_results_ja_spssp_v2': out=out.with_name('benchmark_results_ja_spssp_v2_'+args.mode)
     if args.data_dir=='benchmark_data': data=data.with_name('benchmark_data_'+args.mode)
     out.mkdir(parents=True,exist_ok=True)
     fast=args.mode=='fast'; smoke=args.mode=='smoke'; workers=worker_count(args.workers or 'auto')
@@ -45,8 +45,8 @@ def orchestrate(args):
     env.pop('PSSP_DEADLINE',None)
     base=[sys.executable,str(script),'--mode','full','--data-dir',str(data),'--output',str(out),'--seed',str(args.seed),'--workers',str(workers),'--dev-per-source',str(dev),'--test-per-source',str(test),'--negative-hosts',str(negatives),'--resume','--proposal-variant',args.proposal_variant]
     if args.reviewer_experiments: base.append('--reviewer-experiments')
-    from watermark_pipeline.benchmark.active_proposal import gate_policy
-    config={'gate_policy':gate_policy(),'code_sha256':code_hash(),'mode':args.mode,'seed':args.seed,'workers':workers,'dev_per_source':dev,'test_per_source':test,'negative_hosts':negatives,'methods':methods,'normal_conditions':60,'payloads_per_host':2,'reviewer_experiments':args.reviewer_experiments,'operational_conditions':24,'include_diagnostics':args.include_diagnostics,'proposal_variant':args.proposal_variant,'diagnostic_host_limit':(12 if fast else hosts) if args.include_diagnostics else 0,'ablation_host_limit':8 if fast else hosts,'sensitivity_dev_limit':12 if fast else hosts,'sensitivity_conditions':sorted(SENSITIVITY_IDS),'detection_conditions':sorted(DETECTION_IDS),'matched_targets':[46,48,50,52],'matched_host_limit':12 if fast else hosts,'security_host_limit':8 if fast else hosts,'download':download}
+    from watermark_pipeline.benchmark.active_proposal import gate_policy,key_fingerprint
+    config={'gate_policy':gate_policy(),'key_fingerprint':key_fingerprint(),'code_sha256':code_hash(),'mode':args.mode,'seed':args.seed,'workers':workers,'dev_per_source':dev,'test_per_source':test,'negative_hosts':negatives,'methods':methods,'normal_conditions':60,'payloads_per_host':2,'reviewer_experiments':args.reviewer_experiments,'operational_conditions':24,'include_diagnostics':args.include_diagnostics,'proposal_variant':args.proposal_variant,'diagnostic_host_limit':(12 if fast else hosts) if args.include_diagnostics else 0,'ablation_host_limit':8 if fast else hosts,'sensitivity_dev_limit':12 if fast else hosts,'sensitivity_conditions':sorted(SENSITIVITY_IDS),'detection_conditions':sorted(DETECTION_IDS),'matched_targets':[35,40,45,50],'matched_host_limit':12 if fast else hosts,'security_host_limit':8 if fast else hosts,'download':download}
     cfg=out/'fast_config.json'
     if cfg.exists():
         old=json.loads(cfg.read_text()); old.pop('workers',None); compare={k:v for k,v in config.items() if k!='workers'}

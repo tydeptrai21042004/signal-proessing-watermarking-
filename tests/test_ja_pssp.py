@@ -28,10 +28,10 @@ class JATests(unittest.TestCase):
     def test_real_roundtrip(self):
         x=host_image(ROOT/'data/host/house.bmp');m=Proposal()
         for _,w in payloads(ROOT):
-            y,k=m.embed(x,w);self.assertIsNone(k);self.assertEqual(y.dtype,np.uint8)
+            y,k=m.embed(x,w);self.assertEqual(len(k),16);self.assertEqual(y.dtype,np.uint8)
             self.assertEqual(ber(w,m.extract(y,k)),0)
             self.assertTrue(np.isfinite(psnr(x,y)))
             self.assertEqual(m.last_audit['rgb_sse'],int(np.sum((y.astype(np.int32)-x)**2)))
             with Engine() as en: z,_=en.apply(y,operational24()[0])
-            b=m.extract(z);self.assertEqual(b.shape,w.shape);self.assertTrue(np.isin(b,[0,255]).all())
+            b=m.extract(z,k);self.assertEqual(b.shape,w.shape);self.assertTrue(np.isin(b,[0,255]).all())
 if __name__=='__main__':unittest.main()

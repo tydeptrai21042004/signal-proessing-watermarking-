@@ -7,7 +7,7 @@
   "workers": "auto",
   "seed": 42,
   "data_dir": "benchmark_data",
-  "output": "benchmark_results_ja_pssp",
+  "output": "benchmark_results_ja_spssp_v2",
   "resume": true,
   "export_zip": true,
   "proposal_variant": "ja_pssp",

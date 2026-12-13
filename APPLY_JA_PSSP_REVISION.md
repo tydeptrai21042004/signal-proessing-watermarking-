@@ -1,3 +1,5 @@
+> Superseded by [APPLY_JA_SPSSP_FINAL.md](APPLY_JA_SPSSP_FINAL.md). The historical JA-PSSP public-parameter profile is not compatible with the current keyed release.
+
 # JA-PSSP production revision
 
 Apply to repository snapshot 4e434f570352aec182375e5f86154e9d56672dd8a9cd4a8c01667996ca232886. Extract this patch at repository root and overwrite matching files. Only `proposal` is ranked as the proposed method; the historical CJ-PSSP source and its unit tests are retained but not registered. The seven baseline algorithm implementations, normal60, operational24, host assets, watermark assets and NC/NCC/BER definitions remain unchanged. No performance-based execution gates are introduced.
