@@ -47,10 +47,10 @@ class SupplementTests(unittest.TestCase):
             duplicate=hashlib.sha256(np.zeros((512,512,3),np.uint8).tobytes()).hexdigest()
             manifest={'hosts':[{'id':'original','dataset':'bundled','pixel_sha256':duplicate}]}
             with patch.object(sn,'image_names',return_value=names),patch.object(sn,'fetch',side_effect=fake_fetch) as f:
-                rows=sn.selective(manifest,root,3,2,workers=2)
+                rows=sn.selective(manifest,root,3,2,workers=2,annotations=annotation)
                 self.assertEqual(len(rows),5);self.assertEqual(sum(h['split']=='negative_calibration' for h in rows),3)
                 self.assertEqual(len({h['pixel_sha256'] for h in rows}),5);self.assertNotIn(duplicate,{h['pixel_sha256'] for h in rows})
-                count=f.call_count;self.assertEqual(rows,sn.selective(manifest,root,3,2,workers=2));self.assertEqual(count,f.call_count)
+                count=f.call_count;self.assertEqual(rows,sn.selective(manifest,root,3,2,workers=2,annotations=annotation));self.assertEqual(count,f.call_count)
     def test_standard_archive(self):
         import tempfile, json, zipfile
         from pathlib import Path

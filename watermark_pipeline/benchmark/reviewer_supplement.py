@@ -290,21 +290,22 @@ def run_supplement(manifest, profile, data_dir, main_out, workers=4, negative_mo
     # Use paths verified by the main dataset loader; copy profile for provenance.
     profile_snapshot=out/'supplement_profile.json'
     profile_digest=hashbytes(json.dumps(profile.as_dict(),allow_nan=False,sort_keys=True).encode())
-    extra=[]
+    # Independent identity: downloading extra negatives must not invalidate
+    # completed positive/validation tasks on a retry.
+    extra=[]; acquisition_error=None
+    counts=[sum(h['split']==split for h in neg) for split in ('negative_calibration','negative_test')]
+    need_cal=need_test=0
     if not a.smoke and a.negative_mode=='budget':
-        counts=[sum(h['split']==s for h in neg) for s in ('negative_calibration','negative_test')]
         if a.clean_per_split<max(counts):raise ValueError('clean-per-split must preserve original negatives in budget mode')
-        extra=selective(manifest,a.data_dir,a.clean_per_split-counts[0],a.clean_per_split-counts[1],seed=seed_for('budget-train-negatives',SEED),workers=a.download_workers,annotations=a.annotations,archive=a.train_archive)
-    negative_plan=case_plan(neg,extra,DET_CASES)
-    en=coverage_plan(negative_plan,DET_CASES)
+        need_cal=a.clean_per_split-counts[0];need_test=a.clean_per_split-counts[1]
+    en=coverage_plan(case_plan(neg,[],DET_CASES),DET_CASES)
+    en['clean']=[counts[0]+need_cal,counts[1]+need_test]
+    planned_neg=sum(sum(v) for v in en.values())
     poscases=('clean','N02','R02') if a.smoke else POS_CASES
-    identity={'code':code_hash(),'supplement_sha256':sha(__file__),'selective_sha256':sha(HERE/'reviewer_negatives.py'),'profile_sha256':profile_digest,'key':key_fingerprint(),'mode':'smoke' if a.smoke else a.negative_mode,'cases':list(poscases),'negative_cases':list(DET_CASES),'hosts':[(h['id'],h['pixel_sha256'],h['split']) for h in test+dev+neg+extra],'negative_plan':[(h['id'],list(cases)) for h,cases in negative_plan],'payloads':{k:pack(v) for k,v in refs().items()}}
-    ip=out/'identity.json';identity= json.loads(json.dumps(identity))
+    identity={'code':code_hash(),'supplement_sha256':sha(__file__),'selective_sha256':sha(HERE/'reviewer_negatives.py'),'profile_sha256':profile_digest,'key':key_fingerprint(),'mode':'smoke' if a.smoke else a.negative_mode,'cases':list(poscases),'negative_cases':list(DET_CASES),'hosts':[(h['id'],h['pixel_sha256'],h['split']) for h in test+dev+neg],'expected_negative_coverage':en,'payloads':{k:pack(v) for k,v in refs().items()}}
+    ip=out/'identity.json';identity=json.loads(json.dumps(identity))
     if ip.exists() and read(ip)!=identity:raise RuntimeError('Output belongs to different inputs/code. Use a separate output directory.')
-    dump(ip,identity)
-    dump(profile_snapshot,profile.as_dict())
-    dump(out/'supplement_dataset_manifest.json',{'hosts':test+dev+neg+extra,'seed':SEED,'watermarks':manifest['watermarks']})
-    dump(out/'negative_plan.json',{'coverage':en,'new_train_hosts':len(extra),'extractions':sum(len(cases) for _,cases in negative_plan)})
+    dump(ip,identity);dump(profile_snapshot,profile.as_dict())
     calibration=out/'point_calibration.json'
     if calibration.exists():point=Profile(**read(calibration)['profile'])
     else:
@@ -320,7 +321,6 @@ def run_supplement(manifest, profile, data_dir, main_out, workers=4, negative_mo
         for label in refs():
             pos.append((h,label,'proposal',core,poscases))
             if label.startswith('logo'):pos.append((h,label,'point_qim',point_core,poscases))
-    neg_tasks=[(h,core,cases) for h,cases in negative_plan]
     def cache_items(kind,tasks):
         result=[]
         for task in tasks:
@@ -331,14 +331,40 @@ def run_supplement(manifest, profile, data_dir, main_out, workers=4, negative_mo
     if a.stage in ('all','baseline'):
         bp=out/'baseline_status.json'; old=read(bp) if bp.exists() else {}
         if old.get('failed')!=0 or old.get('unit_test_exit_code')!=0 or old.get('records')!=(32 if a.smoke else 128):dump(bp,baseline_checks(manifest,profile,out,1 if a.smoke else 4))
+    # Produce independent reports before touching the additional dataset.
+    positive=cache_items('positive',pos)
+    reports(out,positive,[],en,len(test))
+    if need_cal+need_test:
+        try:
+            extra=selective(manifest,a.data_dir,need_cal,need_test,seed=seed_for('budget-train-negatives',SEED),workers=a.download_workers,annotations=a.annotations,archive=a.train_archive)
+            if len(extra)!=need_cal+need_test or len({h['pixel_sha256'] for h in extra})!=len(extra):
+                raise RuntimeError('Incomplete or duplicate supplementary dataset')
+            from collections import Counter
+            if Counter(h['split'] for h in extra)!=Counter({'negative_calibration':need_cal,'negative_test':need_test}):
+                raise RuntimeError('Incorrect supplementary split counts')
+            if {h['pixel_sha256'] for h in extra}&{h['pixel_sha256'] for h in manifest['hosts']}:
+                raise RuntimeError('Supplementary dataset overlaps main manifest')
+        except Exception as exc:
+            acquisition_error=f'{type(exc).__name__}: {exc}';extra=[]
+            print('Additional negative acquisition failed; completing independent studies and existing negatives:',acquisition_error,flush=True)
+    negative_plan=case_plan(neg,extra,DET_CASES)
+    if not acquisition_error:
+        negative_identity={'hosts':[(h['id'],h['sha256'],h['pixel_sha256'],h['split']) for h in extra], 'plan':[(h['id'],list(cases)) for h,cases in negative_plan]}
+        nip=out/'negative_identity.json';negative_identity=json.loads(json.dumps(negative_identity))
+        if nip.exists() and read(nip)!=negative_identity:raise RuntimeError('Negative cohort changed; use a separate output directory')
+        dump(nip,negative_identity)
+    dump(out/'negative_acquisition.json',{'status':'failed' if acquisition_error else 'complete','error':acquisition_error,'additional_required':need_cal+need_test,'additional_available':len(extra)})
+    dump(out/'supplement_dataset_manifest.json',{'hosts':test+dev+neg+extra,'seed':SEED,'watermarks':manifest['watermarks']})
+    dump(out/'negative_plan.json',{'coverage':en,'available_coverage':coverage_plan(negative_plan,DET_CASES),'new_train_hosts':len(extra),'extractions':planned_neg})
+    neg_tasks=[(h,core,cases) for h,cases in negative_plan]
     if a.stage in ('all','negative'):run_tasks(out,'negative',neg_tasks[a.shard_index::a.shards],a.workers)
     positive=cache_items('positive',pos);negative=cache_items('negative',neg_tasks)
     cov=reports(out,positive,negative,en,len(test))
     base=read(out/'baseline_status.json') if (out/'baseline_status.json').exists() else {}
     # Keep every failed attempt, including failures before any case row was created.
     dump(out/'failed_tasks.json',[r for r in positive+negative if r['status']!='complete'])
-    status={'smoke':a.smoke,'positive_tasks_planned':len(pos),'positive_tasks_complete':sum(r['status']=='complete' for r in positive),'negative_extractions_planned':sum(len(c) for _,_,c in neg_tasks),'negative_extractions_complete':sum(r.get('status')=='complete' for t in negative for r in t.get('cases',[])),'positive_cases_planned':sum(len(c) for _,_,_,_,c in pos),'positive_cases_complete':sum(r.get('status')=='complete' for t in positive for r in t.get('cases',[])),'negative_tasks_planned':len(neg_tasks),'negative_tasks_complete':sum(r['status']=='complete' for r in negative),'negative_coverage':cov,'baseline':base,'guarded_control':'Analytic equivalence to proposal at identical h and period; independent projection check on each embedding, no duplicate ranking','scientific_acceptance_gates':False,'original_results_modified':False}
-    status['measurement_complete']=status['positive_tasks_complete']==len(pos) and status['negative_tasks_complete']==len(neg_tasks) and bool(base) and base.get('failed')==0 and base.get('unit_test_exit_code')==0 and base.get('records')==(32 if a.smoke else 128)
+    status={'smoke':a.smoke,'positive_tasks_planned':len(pos),'positive_tasks_complete':sum(r['status']=='complete' for r in positive),'negative_extractions_planned':planned_neg,'negative_acquisition_error':acquisition_error,'negative_extractions_complete':sum(r.get('status')=='complete' for t in negative for r in t.get('cases',[])),'positive_cases_planned':sum(len(c) for _,_,_,_,c in pos),'positive_cases_complete':sum(r.get('status')=='complete' for t in positive for r in t.get('cases',[])),'negative_tasks_planned':len(neg)+need_cal+need_test,'negative_tasks_complete':sum(r['status']=='complete' for r in negative),'negative_coverage':cov,'baseline':base,'guarded_control':'Analytic equivalence to proposal at identical h and period; independent projection check on each embedding, no duplicate ranking','scientific_acceptance_gates':False,'original_results_modified':False}
+    status['measurement_complete']=not acquisition_error and status['positive_tasks_complete']==len(pos) and status['negative_tasks_complete']==len(neg)+need_cal+need_test and status['negative_extractions_complete']==planned_neg and bool(base) and base.get('failed')==0 and base.get('unit_test_exit_code')==0 and base.get('records')==(32 if a.smoke else 128)
     dump(out/'status.json',status);print(json.dumps(status,indent=2),flush=True)
     planned=status['positive_cases_planned']+status['negative_extractions_planned']+(32 if smoke else 128)
     complete=status['positive_cases_complete']+status['negative_extractions_complete']+max(0,base.get('records',0)-base.get('failed',0))
