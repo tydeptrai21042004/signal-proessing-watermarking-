@@ -142,7 +142,7 @@ def orchestrate(args):
     lines.extend(['',f'Acceptance policy: {gate_policy()}. Measurement-first execution is unconditional; complete means measurements were produced, not that embedding constraints passed; check clean BER, actual RGB distortion, and measured coverage.','Conditional metric means use successful cases; coverage and failure-aware BER are reported separately. An incomplete stage must not be represented as a complete scientific experiment.','Standard multi-method detection uses at most 500 calibration hosts; the dedicated proposal low-FPR track uses 1100 calibration and 3800 test hosts in expanded mode. Report measured confidence bounds, not guaranteed FPR. Fast-mode ablation and sensitivity use the declared 13-condition subset. Reviewer order-effect experiments are separate from headline single-attack and operational metrics. Every host uses the same two manuscript watermark assets.','See fast_config.json, dataset_manifest.json, coverage.csv and pipeline_status.json for the exact scope.'])
     if args.reviewer_supplement: lines.append('Reviewer supplement: see reviewer_supplement/status.json and progress_reviewer-supplement.json. Extra payloads and QIM controls are excluded from the primary ranked registry. FPR operating points are measured, not acceptance gates.')
     (out/'final_report.md').write_text('\n'.join(lines)+'\n')
-    if args.export_zip or fast:
+    if (args.export_zip or fast) and os.getenv("PSSP_PAPER_ONLY") != "1":
         archive,omitted=package(out)
         if omitted:
             status['status']='incomplete'; status['archive_omissions']=omitted; atomic_json(out/'pipeline_status.json',status)

@@ -9,7 +9,7 @@ DATA = WORK/'CJ_PSSP_benchmark_data'
 SEED = 42; WORKERS = 'auto'; START = time.monotonic()
 WORK.mkdir(parents=True, exist_ok=True); os.chdir(WORK)
 os.environ.update({k:'1' for k in ('PSSP_NUM_THREADS','OMP_NUM_THREADS','OPENBLAS_NUM_THREADS','MKL_NUM_THREADS','NUMEXPR_NUM_THREADS','BLIS_NUM_THREADS','PYTHONUNBUFFERED')})
-os.environ.update(MPLBACKEND='Agg', DEBIAN_FRONTEND='noninteractive')
+os.environ.update(MPLBACKEND='Agg', DEBIAN_FRONTEND='noninteractive', PSSP_PAPER_ONLY='1')
 for k in ('PSSP_DEADLINE','PSSP_GATE_POLICY','PSSP_FAST'): os.environ.pop(k,None)
 
 def run(*args, cwd=None, check=True):
@@ -82,8 +82,8 @@ supp_ok=(supp.get('measurement_complete') is True and supp.get('positive_cases_c
 complete=(rc==0 and status.get('status')=='complete' and all(r['pass'] for r in rows) and main_ok and audit==0 and base_ok and supp_ok)
 summary={'git_commit':commit,'seed':SEED,'key_fingerprint_prefix':keyid,'benchmark_exit_code':rc,'preflight_exit_code':preflight_rc,'measurement_complete':bool(complete),'expected_stage_records':178052,'completed_stage_records':sum(r['complete'] or 0 for r in rows),'coverage':rows,'primary_cases_complete':bool(main_ok),'common_input_audit_exit_code':audit,'baseline_validation_complete':bool(base_ok),'supplement_complete':supp_ok,'negative_acquisition':acq,'elapsed_hours_before_export':elapsed(),'scientific_acceptance_gates':False,'internal_deadline_enabled':False}
 (OUT/'kaggle_run_status.json').write_text(json.dumps(summary,indent=2))
-run(sys.executable,'-c','from pathlib import Path; import sys; from watermark_pipeline.benchmark.compact import package_results; package_results(Path(sys.argv[1]))',OUT,cwd=REPO)
-ZIP=OUT.with_suffix('.zip')
+ZIP=OUT.with_name(OUT.name+'_PAPER.zip')
+run(sys.executable,REPO/'paper_export.py',OUT,'--output',ZIP,'--repo',REPO,'--examples','3',cwd=REPO)
 with zipfile.ZipFile(ZIP) as z:
     assert z.testzip() is None
     assert any(n.endswith('/kaggle_run_status.json') for n in z.namelist())
