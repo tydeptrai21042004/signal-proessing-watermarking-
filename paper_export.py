@@ -13,17 +13,26 @@ FOLDERS={'ablation','hyperparameters','low_fpr','source_parameters','order_effec
 BLOCK={'cache','embeddings','negative_cache','checkpoints','__pycache__'}
 PLOTS={'normal_nc.pdf','operational_nc.pdf','normal_nc_pareto.pdf','operational_nc_pareto.pdf','matched_normal_nc.pdf','matched_operational_nc.pdf','roc_clean.pdf','margin_vulnerability.pdf','security.pdf','bound.pdf'}
 
+# Compact analysis bundle: curated summaries and audit metadata only.
+COMPACT_TABLES=set('''summary.csv coverage.csv failures.csv paired_tests.csv ber_host_bootstrap.csv distortion_matched.csv detection_results.csv wrong_message_summary.csv wrong_message_host_summary.csv reviewer_evidence.csv runtime_profile.csv baseline_validation.csv mathematical_validation.csv new_qim_paired_summary.csv'''.split())
+COMPACT_META=set('''pipeline_status.json kaggle_run_status.json common_input_audit.json release_audit.json final_report.md status.json'''.split())
+
 def allowed(rel):
     if any(x in BLOCK for x in rel.parts) or any(x not in FOLDERS for x in rel.parts[:-1]): return False
     n=rel.name
     return n in TABLES or n in META or n in {'all_cases.csv','negative_scores.csv'} or (n.startswith('progress_') and n.endswith('.json')) or ('figures' in rel.parts and n in PLOTS)
 
-def copy_selected(src, dest):
+def copy_selected(src, dest, compact=False):
     included=[]; skipped=0
     for p in sorted(src.rglob('*')):
         if not p.is_file() or p.is_symlink(): continue
         rel=p.relative_to(src)
         if not allowed(rel): skipped+=1;continue
+        if compact:
+            # Only compact summary and audit files; omit case-level records and figures.
+            keep_name=rel.name in COMPACT_TABLES or rel.name in COMPACT_META
+            keep_summary=(rel.parent.name in {'ablation','hyperparameters','low_fpr'} and rel.name in {'summary.csv','detection_results.csv'})
+            if not (keep_name or keep_summary): skipped+=1;continue
         q=dest/rel;q.parent.mkdir(parents=True,exist_ok=True)
         if p.name in {'all_cases.csv','negative_scores.csv','matched_case_quality.csv'}:
             cols=CASE_COLS if p.name=='all_cases.csv' else SCORE_COLS if p.name=='negative_scores.csv' else set('method host payload case track clean_psnr ber nc ncc target_psnr psnr_offset target_within_tolerance integer_certified development_supported'.split())
@@ -110,7 +119,7 @@ def illustrate(src, stage, repo, limit):
             w=csv.DictWriter(f,fieldnames=list(records[0]));w.writeheader();w.writerows(records)
     return records,notes
 
-def package_paper(source, destination=None, repo=None, examples=3):
+def package_paper(source, destination=None, repo=None, examples=3, compact=False):
     source=Path(source).resolve();repo=Path(repo or Path(__file__).resolve().parent).resolve()
     dest=Path(destination or source.with_name(source.stem+'_PAPER.zip')).resolve()
     if dest==source or dest.suffix.lower()!='.zip' or (source.is_dir() and source in dest.parents):raise ValueError('Choose a separate ZIP destination outside the result directory.')
@@ -131,18 +140,21 @@ def package_paper(source, destination=None, repo=None, examples=3):
                         q=src/rel;q.parent.mkdir(parents=True,exist_ok=True)
                         with z.open(i) as f,q.open('wb') as g:shutil.copyfileobj(f,g)
         if not src.is_dir() or not (src/'summary.csv').is_file():raise FileNotFoundError('Result folder must contain summary.csv.')
-        included,skipped=copy_selected(src,stage)
+        included,skipped=copy_selected(src,stage,compact=compact)
         notes=[]
-        try:tables_and_plots(stage)
-        except Exception as e:notes.append(f'Additional plots/tables: {type(e).__name__}: {e}')
+        if not compact:
+            try:tables_and_plots(stage)
+            except Exception as e:notes.append(f'Additional plots/tables: {type(e).__name__}: {e}')
         records=[]
-        try:records,more=illustrate(src,stage,repo,examples);notes.extend(more)
-        except Exception as e:notes.append(f'Illustrations unavailable: {type(e).__name__}: {e}')
-        required=['summary.csv','pipeline_status.json','coverage.csv','public_profile.json','dataset_manifest.json','kaggle_run_status.json','reviewer_supplement/status.json','reviewer_supplement/detection_results.csv','distortion_matched.csv','ablation/summary.csv','hyperparameters/summary.csv']
+        if not compact:
+            try:records,more=illustrate(src,stage,repo,examples);notes.extend(more)
+            except Exception as e:notes.append(f'Illustrations unavailable: {type(e).__name__}: {e}')
+        required=(['summary.csv','pipeline_status.json','coverage.csv','kaggle_run_status.json'] if compact else ['summary.csv','pipeline_status.json','coverage.csv','public_profile.json','dataset_manifest.json','kaggle_run_status.json','reviewer_supplement/status.json','reviewer_supplement/detection_results.csv','distortion_matched.csv','ablation/summary.csv','hyperparameters/summary.csv'])
         missing=[n for n in required if not (stage/n).is_file()]
-        manifest={'policy':'paper_only_v1','source':source.name,'source_measurement_status_unchanged':True,'missing_expected_files':missing,'illustrative_panels':len({r['panel'] for r in records}),'illustrative_cases':len(records),'notes':notes,'selected_source_files':included,'excluded_source_file_count':skipped,'omissions':'Raw bit strings, wrong-message per-reference rows, full stage traces, SQLite, image caches and non-selected plots. Scalar case/score columns are reduced; new bit-level analysis requires originals.','files':{str(p.relative_to(stage)):{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(stage.rglob('*')) if p.is_file()}}
+        manifest={'policy':'compact_analysis_v1' if compact else 'paper_only_v1','source':source.name,'source_measurement_status_unchanged':True,'missing_expected_files':missing,'illustrative_panels':len({r['panel'] for r in records}),'illustrative_cases':len(records),'notes':notes,'selected_source_files':included,'excluded_source_file_count':skipped,'omissions':'Compact mode includes summary/audit tables only; it omits case-level CSVs, plots and image examples. Use the original complete results ZIP for drill-down analysis.' if compact else 'Raw bit strings, wrong-message per-reference rows, full stage traces, SQLite, image caches and non-selected plots. Scalar case/score columns are reduced; new bit-level analysis requires originals.','files':{str(p.relative_to(stage)):{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in sorted(stage.rglob('*')) if p.is_file()}}
         (stage/'PAPER_EXPORT_MANIFEST.json').write_text(json.dumps(manifest,indent=2))
-        (stage/'README_PAPER.md').write_text('# Paper-only results\n\nExisting measurements are unchanged. Use summary.csv, attack_level_summary.csv, paired/strata tables, matched results, ablation and hyperparameter subfolders, detection and reviewer supplement tables. Illustrations are fixed examples, replayed and checked against recorded hashes/metrics, not cherry-picked. See PAPER_EXPORT_MANIFEST.json for exclusions and unavailable items. Keep the original local results if further auditing is required.\n')
+        readme=('# Compact analysis results\n\nThis ZIP contains the main summary and audit tables for quick review. It omits case-level CSVs, plots and image panels. Measurements were not changed. For host-level drill-down or new analyses, use the original full results ZIP. See PAPER_EXPORT_MANIFEST.json for the exact included files and omissions.\n' if compact else '# Paper-only results\n\nExisting measurements are unchanged. Use summary.csv, attack_level_summary.csv, paired/strata tables, matched results, ablation and hyperparameter subfolders, detection and reviewer supplement tables. Illustrations are fixed examples, replayed and checked against recorded hashes/metrics, not cherry-picked. See PAPER_EXPORT_MANIFEST.json for exclusions and unavailable items. Keep the original local results if further auditing is required.\n')
+        (stage/'README_PAPER.md').write_text(readme)
         archive=tmp/'paper.zip'
         with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
             for p in sorted(stage.rglob('*')):
@@ -159,4 +171,4 @@ def package_paper(source, destination=None, repo=None, examples=3):
     return dest
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('source');p.add_argument('--output');p.add_argument('--repo');p.add_argument('--examples',type=int,default=3);a=p.parse_args();package_paper(a.source,a.output,a.repo,a.examples)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('source');p.add_argument('--output');p.add_argument('--repo');p.add_argument('--examples',type=int,default=3);p.add_argument('--compact',action='store_true',help='Export summary/audit tables only; omit case-level CSVs and figures.');a=p.parse_args();package_paper(a.source,a.output,a.repo,a.examples,a.compact)

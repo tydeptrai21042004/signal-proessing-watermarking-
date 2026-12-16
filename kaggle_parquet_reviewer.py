@@ -61,7 +61,7 @@ for i in (0,1):
 preflight_rc=run(sys.executable,'-c',preflight,DATA,cwd=REPO,check=False)
 if preflight_rc: print('Shard preflight failed; acquisition will retry during the integrated run.')
 print('STEP 5 — START ALL 178,052 PLANNED MEASUREMENTS')
-rc=run(sys.executable,'scripts/run_experiments.py','--config','configs/benchmark.json','--mode','fast','--track','all','--methods','all','--proposal-variant','ja_pssp','--reviewer-experiments','--reviewer-supplement','--supplement-negative-mode','budget','--data-dir',DATA,'--output',OUT,'--workers',WORKERS,'--seed',SEED,'--download','--resume','--export-zip',cwd=REPO,check=False)
+rc=run(sys.executable,'scripts/run_experiments.py','--config','configs/benchmark.json','--mode','fast','--track','all','--methods','all','--proposal-variant','ja_pssp','--reviewer-experiments','--reviewer-supplement','--supplement-negative-mode','budget','--data-dir',DATA,'--output',OUT,'--workers',WORKERS,'--seed',SEED,'--download','--resume',cwd=REPO,check=False)
 print('STEP 6 — Audit and export')
 import pandas as pd
 expected={'normal':31232,'operational':12800,'detection':75000,'low-fpr':14700,'ablation':832,'hyperparameters':2496,'matched':9984,'security':40,'mathematics':5440,'runtime':144,'order-effects':416,'mechanism':48,'source-parameters':4080,'reviewer-supplement':20840}
@@ -82,8 +82,8 @@ supp_ok=(supp.get('measurement_complete') is True and supp.get('positive_cases_c
 complete=(rc==0 and status.get('status')=='complete' and all(r['pass'] for r in rows) and main_ok and audit==0 and base_ok and supp_ok)
 summary={'git_commit':commit,'seed':SEED,'key_fingerprint_prefix':keyid,'benchmark_exit_code':rc,'preflight_exit_code':preflight_rc,'measurement_complete':bool(complete),'expected_stage_records':178052,'completed_stage_records':sum(r['complete'] or 0 for r in rows),'coverage':rows,'primary_cases_complete':bool(main_ok),'common_input_audit_exit_code':audit,'baseline_validation_complete':bool(base_ok),'supplement_complete':supp_ok,'negative_acquisition':acq,'elapsed_hours_before_export':elapsed(),'scientific_acceptance_gates':False,'internal_deadline_enabled':False}
 (OUT/'kaggle_run_status.json').write_text(json.dumps(summary,indent=2))
-ZIP=OUT.with_name(OUT.name+'_PAPER.zip')
-run(sys.executable,REPO/'paper_export.py',OUT,'--output',ZIP,'--repo',REPO,'--examples','3',cwd=REPO)
+ZIP=OUT.with_name(OUT.name+'_COMPACT.zip')
+run(sys.executable,REPO/'paper_export.py',OUT,'--output',ZIP,'--repo',REPO,'--compact','--examples','0',cwd=REPO)
 with zipfile.ZipFile(ZIP) as z:
     assert z.testzip() is None
     assert any(n.endswith('/kaggle_run_status.json') for n in z.namelist())
