@@ -1,104 +1,239 @@
-# JA-SPSSP: current production candidate
+# Safe-Set Projection Watermarking under Ordered Processing Chains
 
-See **[APPLY_JA_SPSSP_FINAL.md](APPLY_JA_SPSSP_FINAL.md)** for the current protocol, launch commands, receiver access, calibration and limitations. The ranked registry has one proposed method (`proposal`) and seven unchanged baseline implementations. CLI alias `ja_pssp` is retained. Current algorithm identity: `ja_spssp_v2`.
+Reference implementation and benchmark for the paper
 
-## Integrated reviewer revision (11-hour target)
+> U. Nguyen, K. H. Tran, B. T. Dang, *Evaluating Blind Image Watermarking under Ordered Processing Chains with Safe-Set Projection*, Signal Processing: Image Communication (under revision, manuscript IMAGE-D-26-01925).
 
-The standard benchmark now includes the six reviewer studies in the normal fast protocol. Use the same entry point as before:
+The repository contains:
 
-```bash
-python scripts/run_experiments.py --config configs/benchmark.json --data-dir benchmark_data --output benchmark_results_revision --workers 4 --download --resume --export-zip
-```
+1. **The proposed watermarking method.** It is a blind, keyed watermark. Each low-frequency block-DCT carrier is moved by the minimum distance into a parity safe set, the change is synthesized with minimum RGB energy, and a registration-based extractor undoes geometric and photometric changes before the bits are decided.
+2. **An evaluation protocol for ordered processing chains.** Each test case is an ordered chain of operations, together with its processing agent, extractor information and required task. The image is recorded after every stage.
+3. **A benchmark** that compares the proposed method with seven re-implemented baselines under 60 individual attacks and 24 ordered workflows.
 
-The new `reviewer-supplement` stage uses the main run's calibrated profile and data manifest. The same `pipeline_status.json`, `runtime_profile.csv`, `reviewer_evidence.csv`, and result ZIP include its outputs. Controls and random payloads remain in `reviewer_supplement/` inside the result folder; they do not enter the primary method registry or the original two-logo results. See [the integrated revision guide](docs/reviewer_supplement.md) for the scope and compatibility notes. Use a **new output directory** for this integrated source version; the original fingerprint is deliberately not reused.
-
-The following retained repository documentation describes historical public-parameter experiments; do not use it as the specification of the current keyed method.
+The evaluated revision is `3ecf37cc848a`. In the code, the proposed method is registered as `proposal`, its algorithm identity is `ja_spssp_v2`, and `ja_pssp` is kept as a command-line alias.
 
 ---
 
-> **Current production revision: JA-PSSP.** See [APPLY_JA_PSSP_REVISION.md](APPLY_JA_PSSP_REVISION.md) for the active method and launch instructions. All previous CJ-PSSP, Fourier/conic method descriptions and commands below are historical.
+## Contents
 
-# Public-Parameter Safe-Set Projection
+- [Installation](#installation)
+- [Quick check](#quick-check)
+- [Reproducing the benchmark](#reproducing-the-benchmark)
+- [Method parameters](#method-parameters)
+- [Watermark extractor parameters](#watermark-extractor-parameters)
+- [Baselines](#baselines)
+- [Data and protocol](#data-and-protocol)
+- [Outputs](#outputs)
+- [Regenerating the paper figures](#regenerating-the-paper-figures)
+- [Repository layout](#repository-layout)
+- [Scope and limitations](#scope-and-limitations)
+- [Citation](#citation)
 
-Research software for blind RGB image watermarking and reproducible evaluation under single operations and ordered processing chains. **Current cumulative patch:** see [APPLY_FINAL_REVISION.md](APPLY_FINAL_REVISION.md) for authoritative protocol, actual evidence and remaining limitations. The main method uses orthogonal 16×16 local Fourier analysis, mode-homogeneous references and encoder-only channel consensus. The proposed method allocates geometric-mean Fourier safety margins, then jointly projects carrier and reference magnitudes onto the corresponding convex safe cones. It accepts an integer RGB realization only when the hard distortion and clean-decoding checks pass. The decoder uses a fixed public spectral profile; it does not require the host or a private embedding key.
+---
 
-## Reproduce the benchmark
+## Installation
 
-Python 3.10 or newer, a CPU with enough memory, and internet access for DIV2K/COCO downloads are required. The browser and PDF processing chains use actual Chromium and PyMuPDF; unsupported operations fail explicitly rather than using substitutes.
+You need Python 3.10 or newer. The screenshot and document workflows use Chromium (through Playwright) and PyMuPDF.
 
 ```bash
+git clone https://github.com/tydeptrai21042004/signal-proessing-watermarking-.git
+cd signal-proessing-watermarking-
 python -m pip install -e .
 python -m playwright install --with-deps chromium
-PSSP_GATE_POLICY=strict python scripts/run_experiments.py --config configs/benchmark.json --data-dir benchmark_data_final --output benchmark_results_final --export-zip
 ```
 
-Alternatively, use `bash scripts/run_all.sh --config configs/benchmark.json`. The runner reserves time for reporting and ZIP export, and stops within the configured compute budget where possible. Keep `benchmark_data` and `benchmark_results` between runs to resume. Do not reuse a result directory produced by a different code or parameter identity. The local SQLite and embedding caches are trusted local files only; never load caches received from untrusted sources.
+## Quick check
 
-Run a small source-equation/image-interface validation without downloading the expanded dataset:
+These commands run the unit tests for the method and the baseline equations, then a small local benchmark. They do not download the DIV2K or COCO images.
 
 ```bash
-python -m unittest discover -s tests -p 'test_margin_optimization.py' -v
-python -m unittest discover -s tests -p 'test_fourier_proposal.py' -v
+python -m unittest discover -s tests -p 'test_ja_spssp_release.py' -v
 python -m unittest discover -s tests -p 'test_literature_adapters.py' -v
 python scripts/run_experiments.py --config configs/local_check.json
 ```
 
-The local check is not a reproduction of published numerical tables. `--mode full --track normal`, `operational`, `matched`, `ablation`, `baseline-validation`, `detection`, `security`, `low-fpr`, `runtime` or `mathematics` runs an individual track. `--mode fast --track all` orchestrates all tracks. `--mode pilot` and `--mode smoke` use smaller declared scopes. The fast protocol uses a reduced sensitivity/detection subset and a 12-host matched evaluation, recorded in `fast_config.json`.
-
-## Method and comparisons
-
-One proposed algorithm (`proposal`) and seven external paper-guided comparators are registered. Each comparator has exactly one distinct source publication: Chen–Wornell DC-DM, Nha HESS, Mao CAMD-QIM (A2), Elbatawy Hahn-DM, Liu entropy LQIM, Zhu inter-block DCT, and Hamidi DFT-DCT. The Zhang QWT-QSVD adapter is excluded: it did not implement the published quaternion transform and singular-vector branches. No native-paper reproduction is certified. See [source audit](docs/baseline_references.md) and the source PDF hashes in `docs/source_manifest.json`.
-
-The common benchmark uses 512×512 RGB hosts, 4,096 net bits, the two original 64×64 logo assets on every host, 60 single operations, and 24 ordered workflows. The expanded data split uses 12 bundled test hosts (Lenna excluded), 10 DIV2K and 10 COCO test hosts, 20 development hosts, and 1,100 + 3,800 disjoint negative-calibration/test hosts (500 + 500 subset for standard multi-method detection; full split for proposal low-FPR validation). Both proposal and baselines use development validation images for parameter selection; candidate grids and achieved PSNR are exported. Methods with different receiver information are identified separately. The matched track evaluates target PSNR values 46, 48, 50 and 52 dB, including closest unsupported settings with explicit labels. The main track uses a 45 dB quality floor for PSSP and flexible baseline development calibration; the actual PSNR is not forced to equal a target. Baselines below the preferred floor remain reportable. A supplementary paired quality-interval result requires the two methods' actual clean PSNRs to differ by at most 2 dB and both to be within 2 dB of target; it is not an equal-distortion claim. No test image is used for parameter calibration.
-
-Seven planned controlled ablations: fixed-reference projection, radial-reference projection, point-coset QIM, fixed guarded QIM, disabled consensus (the main period is fixed from the previous pilot), disabled integer repair, and disabled free-frequency refinement. All use the same carrier bank, decoder and hard distortion audit; QIM controls select their own period on development data. If the single-only configuration equals joint calibration it is reported as mathematically identical rather than evaluated twice. These controls are not extra paper-based baselines.
-
-For a locally executed smoke check of all 60 single operations, all 24 workflows and eight methods (one host, eight conditions per method):
+To smoke-test all 60 individual attacks, all 24 workflows and all eight methods on one host:
 
 ```bash
 python scripts/validate_release.py --output validation/local
 ```
 
-Use `--all-attacks` for all operations on each method. The release includes the actual small-scale smoke records, not invented results. These are not calibrated or distortion-matched performance comparisons. Browser screenshots use Chromium; document rendering uses PyMuPDF; JPEG, JPEG2000 and WebP execute actual codec round trips. The named workflow families are local operational models, not measurements of WhatsApp, Instagram, or physical print/scan. See [operation evidence](docs/operations.md).
-
-## Results
-
-- `summary.csv`: measured conditional means, coverage, and pessimistic failure-aware BER (failed cases scored as 1; pending cases separately counted).
-- `distortion_matched.csv` and `robustness_distortion_points.csv`: achieved PSNR, development support, quality-interval pair counts and paired BER.
-- `projection_energy.csv`: initial continuous comparison and separate realized RGB distortions; unavailable comparisons remain blank.
-- `baseline_calibration.json`, `baseline_validation.csv`: search grid evidence, sanity checks, receiver contracts and explicit reproduction status.
-- `paired_tests.csv`, `ber_host_bootstrap.csv`: paired comparisons and host-level intervals.
-- `reviewer_evidence.csv`: comment-to-output map; presence is not proof that a scientific claim is supported. See `docs/reviewer_response_plan.md`.
-- `low_fpr/detection_results.csv`: dedicated proposal detection at 1% and 0.1% with exact binomial intervals, for clean, JPEG70 and one messaging chain.
-- `sequential_runtime_summary.csv`: single-process warmed-up runtime measurements, three repeats per host.
-- `method_runtime.csv`: embedding timing once per host/payload and extraction timing by track; `runtime_profile.csv`: stage wall-clock cost.
-- `math_certificate.json`, `mathematical_validation.csv`: continuous and realized RGB audits, observed BER-bound violations, and clean recovery.
-- `coverage.csv`, `failures.csv`, `pipeline_status.json`, `archive_status.json`: completion evidence; inspect before making scientific claims.
-
-Embedding timing includes the integer feasibility and clean-recovery audit. Numba compilation is warmed in workers. Extraction timing excludes experiment diagnostics and reporting, but includes actual method extraction. Realized margins and target margins are distinguished. The default method accepts only exact clean recovery within the original-host RGB budget. It reports a failed embedding when the bounded reserve search, direct-cone integer repair and free-frequency refinement cannot find one. This is not a proof of globally optimal integer embedding.
-
-The algorithm is public and is not a cryptographic authentication scheme. Public overwriting and collusion are evaluated as limitations, not treated as security guarantees. See [mathematical framework](docs/mathematical_framework.md), [validation evidence](docs/validation.md), and [reproducibility](docs/reproducibility.md).
-
-## Final evidence audit
-
-The orchestrator automatically writes `release_audit.csv` and `release_audit.json`. To audit an existing result directory independently:
+## Reproducing the benchmark
 
 ```bash
-python scripts/audit_results.py benchmark_results_fast
+python scripts/run_experiments.py \
+    --config configs/benchmark.json \
+    --data-dir benchmark_data \
+    --output benchmark_results \
+    --workers 4 --download --resume --export-zip
 ```
 
-A nonzero exit means one or more evidence requirements are unmet. A failed embedding is counted as a terminal recorded case, not a successful case. The native reproduction check deliberately remains unresolved until independent original-paper validation has actually been completed. This audit is not an acceptance or novelty certificate. See `docs/reviewer_response_plan.md` and `docs/reviewer_reference_screening.md` for the response-letter and literature tasks that cannot be completed by executing the software.
+- `--download` fetches the DIV2K and COCO validation images and writes a hashed manifest.
+- `--resume` continues an interrupted run. Always use a **new output directory** for a different code revision or configuration: the runner refuses to mix results from different code or parameter identities.
+- `--export-zip` packages all result tables, figures and metadata.
 
-## Current revision evidence
+The run executes these stages in order:
 
-See [current revision evidence](docs/revision_evidence.md) and `validation/revision/` for executed experiments and limitations. `validation/historical/` contains older evidence only. Use a fresh result directory; the old profile is supplied only for exact regression. The new repair is conditional and does not establish 100% external-image success or all-metric superiority. See [joint-feasibility revision](docs/joint_feasibility_revision.md) and `validation/joint/` for the newest paired pilot. The older 64 historical cases and six known failures can be checked manually with `scripts/reproduce_embedding_failures.py`. They are not part of the new two-logo protocol. The historical pilot is in `validation/final_revision_evidence/` in the previous full evidence patch; the code-only patch omits these raw results.
+| Stage | What it does |
+|---|---|
+| `prepare`, `calibrate` | Download data; calibrate every method on the development images |
+| `normal`, `operational` | Main benchmark: 60 individual attacks and 24 workflows |
+| `detection`, `low-fpr` | False-positive calibration and detection on unwatermarked images |
+| `matched`, `source-parameters` | Distortion-matched (35–50 dB) and source-parameter comparisons |
+| `ablation`, `hyperparameters` | Component ablations; period and half-width sweeps |
+| `order-effects`, `security` | Reversed-order operation pairs; key-security scenarios |
+| `mathematics`, `mechanism` | Margin and energy audits of the realized embeddings |
+| `runtime`, `reviewer-supplement`, `report` | Timing, random payloads and point-QIM control, final report |
 
-### Certified embedding preflight
+Use `--mode fast --track all` for the full protocol, or `--mode full --track <name>` to run a single track.
 
-After calibration, the current frozen profile can be checked independently without changing test parameters:
+## Method parameters
+
+| Parameter | Value |
+|---|---|
+| Host normalization | 512 × 512 RGB |
+| Luminance | v = √3 ℓᵀx, with ℓ = (0.299, 0.587, 0.114) |
+| Transform | Orthonormal 2-D DCT on 16 × 16 blocks |
+| Carriers | 4 non-DC coefficients per block (smallest k₁² + k₂²), 4096 in total |
+| Payload | 4096 bits (64 × 64 binary watermark) |
+| Period Δ | 25.224 (calibrated on the development images to a mean PSNR of 50 dB) |
+| Safe-set half-width h | 0.1 (decision margin (1/2 − h)Δ = 10.09) |
+| Integer correction passes | 3 |
+| Key and nonce | 256-bit key, 128-bit asset nonce; dither and mask derived with domain-separated HMAC-SHA256 |
+
+**Key handling.** Benchmark runs use a reproducible research key, which is public by design, and deterministic per-asset nonces. For any real use, set your own secret key and use random nonces:
 
 ```bash
-python scripts/check_certified_embeddings.py --manifest benchmark_data/manifest.json --profile benchmark_results/public_profile.json --output benchmark_results/certified_embeddings.csv --workers 4
+export PSSP_SECRET_KEY_HEX=<64 hex characters>
 ```
 
-Use the actual paths supplied to your benchmark run. This optional preflight reports all test host/logo pairs and exits nonzero if any pair fails certification. It does not replace the main benchmark or permit tuning on test images. The main floor is 45 dB, with the common period chosen on development hosts. The previously tested 20-unit period is a candidate, not a test-set override. No new synchronization or weighted-margin variant is promoted. The seven baseline adapters remain explicitly unverified as native-paper reproductions until independent source evidence is available. The security results distinguish raw reference acceptance from closed-set identification; neither is cryptographic authentication.
+The research key is **not** a secret and must not be used to protect content.
+
+## Watermark extractor parameters
+
+The extractor scores each geometric hypothesis G with a weighted phase coherence:
+
+```
+C(G, a, η) = Σ w_i cos(2π q_i(G, a, η)) / Σ w_i − λ_c (1 − c_G) − λ_η |η|
+q_i(G, a, η) = z_i(G) / (a Δ exp(−η r_i)) − u_i
+w_i = (1 + z_i(G)² / (30 Δ)²)⁻¹
+```
+
+Here c_G is the fraction of blocks that remain inside the image, and r_i ∈ [0, 1] is the normalized squared frequency radius of carrier i. The same search and thresholds are used for watermarked, unwatermarked and wrong-key inputs.
+
+| Quantity | Value |
+|---|---|
+| Coverage penalty λ_c | 0.04 |
+| Attenuation penalty λ_η | 0.12 |
+| Gain grid | 0.75 to 1.45, step 0.01 |
+| Crop–resize scales | isotropic 1.015–1.30 (step 0.015); anisotropic 1.025–1.825 (step 0.025) |
+| Rotation | ±3°, step 0.5° |
+| Shear | ±0.035, step 0.005 |
+| Translation | integer shifts in [−12, 12]² |
+| Lock threshold τ_lock | 0.48 (no further search once reached) |
+| Crop acceptance | score ≥ max(τ_min, C₀ + 0.02), τ_min = 0.075 |
+| Affine acceptance | training and validation scores > max(τ_val, C* + γ), τ_val = 0.15, γ = 0.035 |
+| Photometric acceptance | refined score ≥ τ_η = 0.055, otherwise (a, η) = (1, 0) |
+| Screening blocks | 96 sampled blocks on one checkerboard half |
+
+The search runs in stages and stops at the first accepted hypothesis:
+
+1. identity and resolution change;
+2. crop–resize;
+3. rotation, shear and translation, where a candidate is fitted on even checkerboard blocks and validated on odd blocks;
+4. photometric refinement, for centered scalings only.
+
+See `watermark_pipeline/benchmark/canonical_receiver.py`.
+
+## Baselines
+
+Each baseline is re-implemented from a single source publication at the common 4096-bit payload. Each passes an equation-level unit test of its source embedding rule (`tests/test_literature_adapters.py`). They are **not** certified reproductions of the published numerical tables.
+
+| Name | Source | Extraction |
+|---|---|---|
+| DC-DM | Chen & Wornell, IEEE TIT 2001 | Blind |
+| HESS-NHA | Nha et al., Appl. Intell. 2023 | Blind |
+| CAMD-QIM | Mao et al., IEEE TIFS 2024 | Semi-blind |
+| Hahn-DM | Elbatawy et al., Sci. Rep. 2026 | Blind |
+| Entropy-LQIM | Liu et al., Entropy 2018 | Semi-blind |
+| Interblock-DCT | Zhu et al., Electronics 2023 | Blind |
+| Hamidi DFT-DCT | Hamidi et al., Multimed. Tools Appl. 2018 | Blind |
+
+Source sections, adapter defaults and calibrated parameters are listed in `docs/baseline_references.md` and in the exported `baseline_calibration.json`.
+
+## Data and protocol
+
+| Item | Content |
+|---|---|
+| Test hosts | 32: 12 standard images in `data/host/` (Lenna excluded), 10 DIV2K and 10 COCO validation images |
+| Development hosts | 20 disjoint DIV2K/COCO images, used only for calibration |
+| Watermarks | Two 64 × 64 binary images in `data/watermark/` (W₁, W₂); 3 random payloads in a supplementary experiment |
+| Individual attacks | 60, in five groups: compression, noise, filtering, geometric, photometric |
+| Ordered workflows | 24, in eight families: Messaging, Publishing, Web preview, Screenshot, Document, Editing, Forwarding, Cross-format |
+| Negative images | Up to 4000 calibration and 4000 test unwatermarked images for false-positive evaluation |
+
+The workflows are local, reproducible models of platform and user processing. They use real codec round trips (JPEG, JPEG2000, WebP), Chromium rendering and PyMuPDF rasterization. They are **not** captures from real platforms. See `docs/operations.md` for every operation and its parameters.
+
+## Outputs
+
+The main files in the result directory are:
+
+| File | Content |
+|---|---|
+| `summary.csv`, `family_summary.csv` | Mean BER, NC, centered NCC and recovery rate per method, track and family |
+| `all_cases.csv`, `bit_level/predictions.csv` | Case-level results and extracted bits |
+| `journey_stages.csv` | BER after every stage of every chain |
+| `rank_agreement.csv`, `paired_tests.csv`, `ber_host_bootstrap.csv` | Kendall τ, paired Wilcoxon tests, host-level bootstrap intervals |
+| `distortion_matched.csv`, `matched_*/` | Distortion-matched comparison at 35, 40, 45 and 50 dB |
+| `low_fpr/`, `detection_results.csv`, `wrong_message_scores.csv` | False-positive calibration and wrong-message tests |
+| `security_cases.csv` | Wrong key, forgery, replay, overwrite and collusion |
+| `ablation/`, `hyperparameters/`, `order_effects/` | Ablation, sensitivity and order-reversal studies |
+| `mathematical_validation.csv`, `reviewer_supplement/margin_distributions.csv` | Realized margins and projection audits |
+| `runtime_breakdown.csv`, `sequential_runtime_summary.csv` | Embedding and extraction times |
+| `pipeline_status.json`, `coverage.csv`, `failures.csv` | Completion status; check these before using any result |
+
+## Regenerating the paper figures
+
+The stage-wise chain figure and the noise-margin figure are generated from the result tables without running any new experiment:
+
+```bash
+python scripts/make_revision_figures.py --results benchmark_results/paper_results --out figures
+```
+
+This writes `fig_stagewise_chains.pdf`, `fig_noise_margin_prediction.pdf` and `noise_margin_prediction.json` (predicted and measured BER). The other figures are exported by `paper_export.py`.
+
+## Repository layout
+
+```
+watermark_pipeline/
+  benchmark/
+    active_proposal.py      proposed method: keys, nonce, embedding, extraction
+    ja_pssp.py              safe-set projection and minimum-energy synthesis
+    canonical_receiver.py   registration-based watermark extractor
+    attacks.py, workflows.py individual attacks and ordered workflows
+    runner.py               benchmark orchestration
+  baselines/                re-implemented comparison methods
+  shared/                   I/O and metrics
+scripts/                    entry points (run_experiments.py, validate_release.py, figures)
+configs/                    benchmark and local-check configurations
+data/                       bundled test images and watermarks
+docs/                       method, operations, baseline references, reproducibility
+tests/                      unit and integration tests
+```
+
+Files named `APPLY_*.md` and `*_MANIFEST.json`, and `validation/historical/`, document earlier development versions, including the public-parameter method of the first submission. They are kept for traceability only and do not describe the current method.
+
+## Scope and limitations
+
+- The method is keyed, but it is a research watermark and not a cryptographic authentication scheme.
+- The ordered workflows are local models of platform processing, not measured platform traces.
+- Baselines are paper-guided re-implementations at a common payload, not certified reproductions.
+- Extraction after strong geometric changes takes about 1 s on a CPU, because of the bounded geometric search.
+
+## Citation
+
+If you use this code, please cite the paper above and the evaluated revision `3ecf37cc848a`.
+
+## License and image rights
+
+The repository does not yet include a software license. Bundled standard test images remain subject to their original terms. DIV2K and COCO images are downloaded from their official sources and are not redistributed.
